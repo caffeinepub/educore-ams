@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from "react";
+import IDCard from "../../components/IDCard";
 import {
   useAttendance,
   useCourses,
@@ -128,6 +129,9 @@ export default function ParentDashboard() {
               </TabsTrigger>
               <TabsTrigger value="fees" data-ocid="parent.fees.tab">
                 Fees
+              </TabsTrigger>
+              <TabsTrigger value="id-card" data-ocid="parent.idcard.tab">
+                ID Card
               </TabsTrigger>
               <TabsTrigger value="schedule" data-ocid="parent.schedule.tab">
                 Schedule
@@ -337,6 +341,22 @@ export default function ParentDashboard() {
                   </Table>
                 </CardContent>
               </Card>
+            </TabsContent>
+            <TabsContent value="id-card" className="mt-4">
+              <div className="flex flex-col items-center gap-4">
+                <IDCard
+                  printId="parent-id-card"
+                  data={{
+                    type: "parent",
+                    id: "P-0001",
+                    name: student ? `Parent of ${student.name}` : "Parent",
+                    subInfo: student
+                      ? `Ward: ${student.name} · Grade ${student.grade}`
+                      : "Parent",
+                    rollNo: "P-0001",
+                  }}
+                />
+              </div>
             </TabsContent>
           </Tabs>
         </>

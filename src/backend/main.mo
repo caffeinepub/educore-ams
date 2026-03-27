@@ -1,4 +1,3 @@
-import Migration "migration";
 import AccessControl "authorization/access-control";
 import Stripe "stripe/stripe";
 import MixinAuthorization "authorization/MixinAuthorization";
@@ -10,8 +9,10 @@ import Nat "mo:core/Nat";
 import Principal "mo:core/Principal";
 import Runtime "mo:core/Runtime";
 import Time "mo:core/Time";
+import Iter "mo:core/Iter";
 
-(with migration = Migration.run)
+
+
 actor {
   let accessControlState = AccessControl.initState();
   include MixinAuthorization(accessControlState);
@@ -100,6 +101,8 @@ actor {
     examDate : Text;
     totalMarks : Nat;
     venue : Text;
+    examPaperFileId : ?Text;
+    examPaperType : Text;
   };
 
   public type Fee = {
@@ -134,8 +137,10 @@ actor {
     submissionId : Nat;
     assignmentId : Nat;
     studentId : Nat;
-    submittedAt : Text;
-    note : Text;
+    submittedAt : Int;
+    content : Text;
+    fileId : ?Text;
+    fileType : Text;
   };
 
   public type UserProfile = {
@@ -227,6 +232,26 @@ actor {
     stripeSecretKey : Text;
   };
 
+  public type ExamResult = {
+    id : Nat;
+    examId : Nat;
+    studentId : Nat;
+    score : Float;
+    maxScore : Float;
+    remarks : Text;
+    recordedAt : Int;
+  };
+
+  public type WebRTCCallRequest = {
+    id : Nat;
+    studentId : Nat;
+    teacherId : Nat;
+    offer : Text;
+    answer : Text;
+    status : Text;
+    createdAt : Int;
+  };
+
   // ---- State ----
   var students : [Student] = [];
   var teachers : [Teacher] = [];
@@ -249,6 +274,8 @@ actor {
   var studyMaterials : [StudyMaterial] = [];
   var messages : [Message] = [];
   var disciplinaryRecords : [DisciplinaryRecord] = [];
+  var examResults : [ExamResult] = [];
+  var callRequests : [WebRTCCallRequest] = [];
   var schoolSettings : ?SchoolSettings = null;
   var stripeConfig : ?Stripe.StripeConfiguration = null;
 
@@ -270,6 +297,8 @@ actor {
   var nextMaterialId : Nat = 1;
   var nextMessageId : Nat = 1;
   var nextDisciplinaryId : Nat = 1;
+  var nextExamResultId : Nat = 1;
+  var nextCallRequestId : Nat = 1;
 
   // ---- Stripe Integration ----
   public query ({ caller }) func isStripeConfigured() : async Bool {
@@ -809,7 +838,7 @@ actor {
     };
     let id = nextExamId;
     nextExamId += 1;
-    let e : Exam = { examId = id; courseId; title; examDate; totalMarks; venue };
+    let e : Exam = { examId = id; courseId; title; examDate; totalMarks; venue; examPaperFileId = null; examPaperType = "none" };
     exams := exams.concat([e]);
     id;
   };
@@ -957,7 +986,7 @@ actor {
   };
 
   // ---- Assignment Submissions ----
-  public shared ({ caller }) func submitAssignment(assignmentId : Nat, studentId : Nat, submittedAt : Text, note : Text) : async Nat {
+  public shared ({ caller }) func submitAssignment(assignmentId : Nat, studentId : Nat, content : Text, fileId : ?Text, fileType : Text) : async Nat {
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can submit assignments");
     };
@@ -967,8 +996,10 @@ actor {
       submissionId = id;
       assignmentId;
       studentId;
-      submittedAt;
-      note;
+      submittedAt = Time.now();
+      content;
+      fileId;
+      fileType;
     };
     submissions := submissions.concat([sub]);
     id;
@@ -1173,7 +1204,23 @@ actor {
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can view school settings");
     };
-    switch (schoolSettings) {
+    let defaultSettings : SchoolSettings = {
+      schoolName = "Knowledge Group of Educations - Satna";
+      academicYear = "2025-26";
+      currentTerm = "Term 1";
+      termStartDate = 0;
+      termEndDate = 0;
+      principalName = "Principal";
+      address = "Satna, Madhya Pradesh, India - 485001";
+      phone = "+91-7000000000";
+      logoUrl = "";
+      primaryColor = "#1a73e8";
+      accentColor = "#ff6d00";
+      stripePublishableKey = "";
+      stripeSecretKey = "";
+    };
+    let effectiveSettings = switch (schoolSettings) { case (null) { defaultSettings }; case (?s) { s } };
+    switch (?effectiveSettings) {
       case (null) { null };
       case (?settings) {
         if (AccessControl.isAdmin(accessControlState, caller)) {
@@ -1215,8 +1262,23 @@ actor {
     if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
       Runtime.trap("Unauthorized: Only admins can update branding");
     };
+    let defaultS : SchoolSettings = {
+      schoolName = "Knowledge Group of Educations - Satna";
+      academicYear = "2025-26";
+      currentTerm = "Term 1";
+      termStartDate = 0;
+      termEndDate = 0;
+      principalName = "Principal";
+      address = "Satna, Madhya Pradesh, India - 485001";
+      phone = "+91-7000000000";
+      logoUrl = branding.logoUrl;
+      primaryColor = branding.primaryColor;
+      accentColor = branding.accentColor;
+      stripePublishableKey = "";
+      stripeSecretKey = "";
+    };
     schoolSettings := switch (schoolSettings) {
-      case (null) { Runtime.trap("School settings not found") };
+      case (null) { ?defaultS };
       case (?settings) {
         ?{
           settings with
@@ -1232,8 +1294,23 @@ actor {
     if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
       Runtime.trap("Unauthorized: Only admins can update payment config");
     };
+    let defaultPay : SchoolSettings = {
+      schoolName = "Knowledge Group of Educations - Satna";
+      academicYear = "2025-26";
+      currentTerm = "Term 1";
+      termStartDate = 0;
+      termEndDate = 0;
+      principalName = "Principal";
+      address = "Satna, Madhya Pradesh, India - 485001";
+      phone = "+91-7000000000";
+      logoUrl = "";
+      primaryColor = "#1a73e8";
+      accentColor = "#ff6d00";
+      stripePublishableKey = config.stripePublishableKey;
+      stripeSecretKey = config.stripeSecretKey;
+    };
     schoolSettings := switch (schoolSettings) {
-      case (null) { Runtime.trap("School settings not found") };
+      case (null) { ?defaultPay };
       case (?settings) {
         ?{
           settings with
@@ -1243,4 +1320,244 @@ actor {
       };
     };
   };
+
+  // ---- Reminders ----
+  public type Reminder = {
+    id : Nat;
+    title : Text;
+    message : Text;
+    reminderType : Text;
+    targetRole : Text;
+    sentAt : Int;
+    sentBy : Text;
+    isRead : Bool;
+  };
+
+  var reminders : [Reminder] = [];
+  var nextReminderId : Nat = 1;
+
+  public shared ({ caller }) func addReminder(title : Text, message : Text, reminderType : Text, targetRole : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can send reminders");
+    };
+    let id = nextReminderId;
+    nextReminderId += 1;
+    let reminder : Reminder = { id; title; message; reminderType; targetRole; sentAt = Time.now(); sentBy = "admin"; isRead = false };
+    reminders := reminders.concat([reminder]);
+    id;
+  };
+
+  public query ({ caller }) func getReminders() : async [Reminder] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view reminders");
+    };
+    reminders;
+  };
+
+  public query ({ caller }) func getUnreadReminderCount() : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    reminders.filter(func(r) { not r.isRead }).size();
+  };
+
+  public shared ({ caller }) func markReminderRead(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    let found = reminders.find(func(r) { r.id == id });
+    reminders := reminders.map(func(r) { if (r.id == id) { { r with isRead = true } } else { r } });
+    found != null;
+  };
+
+  public shared ({ caller }) func markAllRemindersRead() : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    reminders := reminders.map(func(r) { { r with isRead = true } });
+  };
+
+  // ---- Attendance Edit Tracking ----
+  public type AttendanceEditLog = {
+    teacherId : Nat;
+    date : Text;
+    count : Nat;
+  };
+
+  var attendanceEditLogs : [AttendanceEditLog] = [];
+
+  public shared ({ caller }) func editAttendanceRecord(attendanceId : Nat, newStatus : Text, teacherId : Nat, date : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    let existingLog = attendanceEditLogs.find(func(l) { l.teacherId == teacherId and l.date == date });
+    let currentCount = switch (existingLog) {
+      case (null) { 0 };
+      case (?log) { log.count };
+    };
+    if (currentCount >= 2) {
+      Runtime.trap("Attendance edit limit reached: max 2 edits per day");
+    };
+    let found = attendanceRecords.find(func(r) { r.attendanceId == attendanceId });
+    if (found == null) { return false };
+    attendanceRecords := attendanceRecords.map(func(r) { if (r.attendanceId == attendanceId) { { r with status = newStatus } } else { r } });
+    attendanceEditLogs := switch (existingLog) {
+      case (null) {
+        attendanceEditLogs.concat([{ teacherId; date; count = 1 }])
+      };
+      case (?_) {
+        attendanceEditLogs.map(func(l) { if (l.teacherId == teacherId and l.date == date) { { l with count = l.count + 1 } } else { l } })
+      };
+    };
+    true;
+  };
+
+  public query ({ caller }) func getTeacherAttendanceEditCount(teacherId : Nat, date : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    let log = attendanceEditLogs.find(func(l) { l.teacherId == teacherId and l.date == date });
+    switch (log) {
+      case (null) { 0 };
+      case (?l) { l.count };
+    };
+  };
+
+  // ---- Parents ----
+  public type Parent = {
+    id : Nat;
+    name : Text;
+    email : Text;
+    phone : Text;
+    studentId : Nat;
+    profileImageId : ?Text;
+  };
+
+  var parents : [Parent] = [];
+  var nextParentId : Nat = 1;
+
+  public shared ({ caller }) func addParent(name : Text, email : Text, phone : Text, studentId : Nat) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add parents");
+    };
+    let id = nextParentId;
+    nextParentId += 1;
+    let parent : Parent = { id; name; email; phone; studentId; profileImageId = null };
+    parents := parents.concat([parent]);
+    id;
+  };
+
+  public shared ({ caller }) func updateParent(id : Nat, name : Text, email : Text, phone : Text, studentId : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update parents");
+    };
+    let found = parents.find(func(p) { p.id == id });
+    parents := parents.map(func(p) { if (p.id == id) { { p with name; email; phone; studentId } } else { p } });
+    found != null;
+  };
+
+  public shared ({ caller }) func updateParentProfileImage(id : Nat, imageId : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    let found = parents.find(func(p) { p.id == id });
+    parents := parents.map(func(p) { if (p.id == id) { { p with profileImageId = ?imageId } } else { p } });
+    found != null;
+  };
+
+  public query ({ caller }) func getParents() : async [Parent] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view parents");
+    };
+    parents;
+  };
+
+  public query ({ caller }) func getParentById(id : Nat) : async ?Parent {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    parents.find(func(p) { p.id == id });
+  };
+
+  public shared ({ caller }) func deleteParent(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete parents");
+    };
+    let before = parents.size();
+    parents := parents.filter(func(p) { p.id != id });
+    parents.size() < before;
+  };
+
+  // ---- Admin Profile ----
+  public type AdminProfile = {
+    name : Text;
+    email : Text;
+    role : Text;
+    profileImageId : ?Text;
+  };
+
+  var adminProfile : ?AdminProfile = null;
+
+  public shared ({ caller }) func saveAdminProfile(name : Text, email : Text, role : Text) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update admin profile");
+    };
+    let existing = adminProfile;
+    adminProfile := ?{
+      name;
+      email;
+      role;
+      profileImageId = switch (existing) { case (null) { null }; case (?p) { p.profileImageId } };
+    };
+  };
+
+  public shared ({ caller }) func updateAdminProfileImage(imageId : Text) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized");
+    };
+    adminProfile := switch (adminProfile) {
+      case (null) { ?{ name = "Admin"; email = ""; role = "admin"; profileImageId = ?imageId } };
+      case (?p) { ?{ p with profileImageId = ?imageId } };
+    };
+  };
+
+  public query ({ caller }) func getAdminProfile() : async ?AdminProfile {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    adminProfile;
+  };
+
+  // ---- Backup Data ----
+  public type BackupData = {
+    students : [Student];
+    teachers : [Teacher];
+    parents : [Parent];
+    books : [Book];
+    borrowRecords : [BorrowRecord];
+    attendanceRecords : [AttendanceRecord];
+    grades : [Grade];
+    fees : [Fee];
+    examResults : [ExamResult];
+    exportedAt : Int;
+  };
+
+  public query ({ caller }) func getBackupData() : async BackupData {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can export backup data");
+    };
+    {
+      students;
+      teachers;
+      parents;
+      books;
+      borrowRecords;
+      attendanceRecords;
+      grades;
+      fees;
+      examResults;
+      exportedAt = Time.now();
+    };
+  };
+
 };

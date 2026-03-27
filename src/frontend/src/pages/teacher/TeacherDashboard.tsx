@@ -12,9 +12,19 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BookMarked, Calendar, ClipboardList, Users } from "lucide-react";
+import {
+  BookMarked,
+  Calendar,
+  Check,
+  ClipboardList,
+  CreditCard,
+  Phone,
+  Users,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import IDCard from "../../components/IDCard";
 import {
   useAssignments,
   useCourses,
@@ -43,6 +53,23 @@ const dayColors: Record<string, string> = {
   Saturday: "bg-slate-100 text-slate-700",
 };
 
+const DEMO_CALL_REQUESTS = [
+  {
+    id: "1",
+    studentName: "Alice Johnson",
+    grade: "10-A",
+    requestedAt: "10:32 AM",
+    status: "pending",
+  },
+  {
+    id: "2",
+    studentName: "Bob Smith",
+    grade: "11-B",
+    requestedAt: "10:45 AM",
+    status: "pending",
+  },
+];
+
 interface Props {
   defaultTab?: string;
 }
@@ -62,6 +89,14 @@ export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
     status: "Present",
   });
 
+  const [callRequests, setCallRequests] = useState(DEMO_CALL_REQUESTS);
+  // Attendance edit limit tracking (2 per day, stored locally)
+  const [editCountToday, setEditCountToday] = useState(() => {
+    const today = new Date().toISOString().split("T")[0];
+    const stored = localStorage.getItem(`teacher_edit_count_${today}`);
+    return stored ? Number.parseInt(stored, 10) : 0;
+  });
+
   const today = new Date().toISOString().split("T")[0];
   const upcomingExams = exams?.filter((e) => e.examDate >= today) ?? [];
 
@@ -76,14 +111,46 @@ export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
       toast.error("Student and date required");
       return;
     }
+    const today = new Date().toISOString().split("T")[0];
+    const isToday = attendForm.classDate === today;
+    if (isToday && editCountToday >= 2) {
+      toast.error(
+        "Daily edit limit reached (2/2). Cannot mark more attendance today.",
+      );
+      return;
+    }
     await markMut.mutateAsync({
       studentId: BigInt(attendForm.studentId),
       classDate: attendForm.classDate,
       status: attendForm.status,
     });
+    if (isToday) {
+      const newCount = editCountToday + 1;
+      setEditCountToday(newCount);
+      localStorage.setItem(`teacher_edit_count_${today}`, String(newCount));
+    }
     toast.success("Attendance marked");
     setAttendForm((p) => ({ ...p, studentId: "" }));
   };
+
+  const handleCallAction = (id: string, action: "accept" | "decline") => {
+    setCallRequests((prev) =>
+      prev.map((r) =>
+        r.id === id
+          ? { ...r, status: action === "accept" ? "accepted" : "declined" }
+          : r,
+      ),
+    );
+    if (action === "accept") {
+      toast.success("Call request accepted. Video call starting...");
+    } else {
+      toast.info("Call request declined.");
+    }
+  };
+
+  const pendingCount = callRequests.filter(
+    (r) => r.status === "pending",
+  ).length;
 
   return (
     <div className="space-y-6" data-ocid="teacher_dashboard.page">
@@ -144,7 +211,7 @@ export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
       </div>
 
       <Tabs defaultValue={defaultTab}>
-        <TabsList className="w-full md:w-auto">
+        <TabsList className="w-full md:w-auto flex flex-wrap h-auto gap-1">
           <TabsTrigger
             value="overview"
             data-ocid="teacher_dashboard.overview.tab"
@@ -165,6 +232,20 @@ export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
           </TabsTrigger>
           <TabsTrigger value="exams" data-ocid="teacher_dashboard.exams.tab">
             Exams
+          </TabsTrigger>
+          <TabsTrigger value="id-card" data-ocid="teacher_dashboard.idcard.tab">
+            <CreditCard size={13} className="mr-1" /> ID Card
+          </TabsTrigger>
+          <TabsTrigger
+            value="communication"
+            data-ocid="teacher_dashboard.communication.tab"
+          >
+            <Phone size={13} className="mr-1" /> Calls
+            {pendingCount > 0 && (
+              <span className="ml-1.5 bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                {pendingCount}
+              </span>
+            )}
           </TabsTrigger>
         </TabsList>
 
@@ -325,13 +406,32 @@ export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button
-                  onClick={handleMarkAttendance}
-                  disabled={markMut.isPending}
-                  data-ocid="teacher_dashboard.mark_attendance.button"
-                >
-                  {markMut.isPending ? "Saving..." : "Mark Attendance"}
-                </Button>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-xs font-medium ${editCountToday >= 2 ? "text-red-600" : "text-muted-foreground"}`}
+                    >
+                      Edits today: {editCountToday}/2
+                    </span>
+                    {editCountToday >= 2 && (
+                      <span className="text-xs text-red-600 font-semibold">
+                        Daily limit reached
+                      </span>
+                    )}
+                  </div>
+                  <Button
+                    onClick={handleMarkAttendance}
+                    disabled={
+                      markMut.isPending ||
+                      (editCountToday >= 2 &&
+                        attendForm.classDate ===
+                          new Date().toISOString().split("T")[0])
+                    }
+                    data-ocid="teacher_dashboard.mark_attendance.button"
+                  >
+                    {markMut.isPending ? "Saving..." : "Mark Attendance"}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -448,6 +548,117 @@ export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="id-card" className="mt-4">
+          <div className="flex flex-col items-center gap-4">
+            <IDCard
+              printId="teacher-id-card"
+              data={{
+                type: "teacher",
+                id: "T-0001",
+                name:
+                  teachers?.find((t) => t.id === BigInt(1))?.name ?? "Teacher",
+                subInfo:
+                  teachers?.find((t) => t.id === BigInt(1))?.subject ??
+                  "Subject",
+                email: teachers?.find((t) => t.id === BigInt(1))?.email,
+                rollNo: "T-0001",
+              }}
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="communication" className="mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Phone size={16} /> Student Call Requests
+                {pendingCount > 0 && (
+                  <Badge className="bg-blue-600 text-white hover:bg-blue-600 ml-1">
+                    {pendingCount} pending
+                  </Badge>
+                )}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {callRequests.length === 0 ? (
+                <p
+                  className="text-muted-foreground text-sm text-center py-8"
+                  data-ocid="teacher_dashboard.calls.empty_state"
+                >
+                  No call requests
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {callRequests.map((req, i) => (
+                    <div
+                      key={req.id}
+                      className="flex items-center justify-between p-4 rounded-lg border border-border"
+                      data-ocid={`teacher_dashboard.call_request.item.${i + 1}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                          <span className="text-sm font-bold text-blue-600">
+                            {req.studentName
+                              .split(" ")
+                              .map((n) => n[0])
+                              .join("")}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-semibold text-sm">
+                            {req.studentName}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Grade {req.grade} · Requested at {req.requestedAt}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {req.status === "pending" ? (
+                          <>
+                            <Button
+                              size="sm"
+                              className="bg-emerald-600 hover:bg-emerald-700 h-8"
+                              onClick={() => handleCallAction(req.id, "accept")}
+                              data-ocid={`teacher_dashboard.call_accept.button.${i + 1}`}
+                            >
+                              <Check size={13} className="mr-1" /> Accept
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8"
+                              onClick={() =>
+                                handleCallAction(req.id, "decline")
+                              }
+                              data-ocid={`teacher_dashboard.call_decline.button.${i + 1}`}
+                            >
+                              <X size={13} className="mr-1" /> Decline
+                            </Button>
+                          </>
+                        ) : (
+                          <Badge
+                            variant="secondary"
+                            className={
+                              req.status === "accepted"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-slate-100 text-slate-600"
+                            }
+                          >
+                            {req.status === "accepted"
+                              ? "Accepted"
+                              : "Declined"}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </CardContent>

@@ -406,17 +406,8 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
       </div>
-
       <p className="text-center text-xs text-muted-foreground py-4">
-        © KgeSatna {new Date().getFullYear()}. Built with ❤️ using{" "}
-        <a
-          href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline hover:text-foreground"
-        >
-          caffeine.ai
-        </a>
+        © KgeSatna {new Date().getFullYear()}
       </p>
     </div>
   );

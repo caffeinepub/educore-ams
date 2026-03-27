@@ -37,7 +37,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   useAddStudent,
@@ -73,6 +73,34 @@ export default function Students() {
   const [editingId, setEditingId] = useState<bigint | null>(null);
   const [form, setForm] = useState<StudentForm>(emptyForm);
   const [deleteId, setDeleteId] = useState<bigint | null>(null);
+  // Photo state: maps student ID -> data URL (client-side only)
+  const [photoMap, setPhotoMap] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("student_photos") ?? "{}");
+    } catch {
+      return {};
+    }
+  });
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result as string;
+      if (editingId !== null) {
+        const key = String(editingId);
+        setPhotoMap((prev) => {
+          const next = { ...prev, [key]: dataUrl };
+          localStorage.setItem("student_photos", JSON.stringify(next));
+          return next;
+        });
+      }
+      toast.success("Photo uploaded");
+    };
+    reader.readAsDataURL(file);
+  };
 
   const openAdd = () => {
     setEditingId(null);
@@ -206,6 +234,7 @@ export default function Students() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Photo</TableHead>
                 <TableHead>ID</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
@@ -236,6 +265,21 @@ export default function Students() {
                     key={String(s.id)}
                     data-ocid={`students.item.${i + 1}`}
                   >
+                    <TableCell>
+                      <div className="w-8 h-8 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center">
+                        {photoMap[String(s.id)] ? (
+                          <img
+                            src={photoMap[String(s.id)]}
+                            alt={s.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-xs font-bold text-slate-500">
+                            {s.name.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-muted-foreground text-xs">
                       #{String(s.id)}
                     </TableCell>
@@ -305,6 +349,42 @@ export default function Students() {
                 }
                 placeholder="Email address"
               />
+            </div>
+            <div className="space-y-2">
+              <Label>Profile Photo</Label>
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 border border-border flex items-center justify-center">
+                  {editingId !== null && photoMap[String(editingId)] ? (
+                    <img
+                      src={photoMap[String(editingId)]}
+                      alt="Profile"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-slate-400 text-xs">Photo</span>
+                  )}
+                </div>
+                <div>
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handlePhotoChange}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => photoInputRef.current?.click()}
+                    disabled={editingId === null}
+                    data-ocid="students.photo.upload_button"
+                  >
+                    {editingId === null
+                      ? "Save first to upload photo"
+                      : "Upload Photo"}
+                  </Button>
+                </div>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>

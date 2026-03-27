@@ -23,8 +23,11 @@ export default function LoginPage() {
           >
             <GraduationCap size={32} className="text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">EduCore AMS</h1>
-          <p className="text-slate-400">Academic Management System</p>
+          <h1 className="text-3xl font-bold text-white mb-1">EduCore AMS</h1>
+          <p className="text-blue-400 font-semibold text-lg mb-1">
+            Knowledge Group Satna
+          </p>
+          <p className="text-slate-400 text-sm">Academic Management System</p>
         </div>
 
         <Card
@@ -95,17 +98,8 @@ export default function LoginPage() {
             </p>
           </CardContent>
         </Card>
-
         <p className="text-center text-xs text-slate-600 mt-6">
-          © KgeSatna {new Date().getFullYear()}. Built with ❤️ using{" "}
-          <a
-            href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-slate-400"
-          >
-            caffeine.ai
-          </a>
+          © KgeSatna {new Date().getFullYear()}
         </p>
       </div>
     </div>

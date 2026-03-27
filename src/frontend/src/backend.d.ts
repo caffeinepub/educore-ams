@@ -107,7 +107,9 @@ export interface StudyMaterial {
 export interface Exam {
     totalMarks: bigint;
     title: string;
+    examPaperType: string;
     venue: string;
+    examPaperFileId?: string;
     examId: bigint;
     examDate: string;
     courseId: bigint;
@@ -191,9 +193,11 @@ export interface Book {
     totalCopies: bigint;
 }
 export interface AssignmentSubmission {
+    content: string;
     studentId: bigint;
-    note: string;
-    submittedAt: string;
+    submittedAt: bigint;
+    fileType: string;
+    fileId?: string;
     assignmentId: bigint;
     submissionId: bigint;
 }
@@ -348,7 +352,7 @@ export interface backendInterface {
     saveSchoolSettings(settings: SchoolSettings): Promise<void>;
     sendMessage(fromRole: string, toRole: string, subject: string, body: string): Promise<bigint>;
     setStripeConfiguration(config: StripeConfiguration): Promise<void>;
-    submitAssignment(assignmentId: bigint, studentId: bigint, submittedAt: string, note: string): Promise<bigint>;
+    submitAssignment(assignmentId: bigint, studentId: bigint, content: string, fileId: string | null, fileType: string): Promise<bigint>;
     transform(input: TransformationInput): Promise<TransformationOutput>;
     updateGrade(gradeId: bigint, studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<boolean>;
     updateStudent(id: bigint, name: string, email: string, grade: string, classSection: string): Promise<boolean>;

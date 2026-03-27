@@ -25,9 +25,11 @@ export interface Assignment {
   'courseId' : bigint,
 }
 export interface AssignmentSubmission {
+  'content' : string,
   'studentId' : bigint,
-  'note' : string,
-  'submittedAt' : string,
+  'submittedAt' : bigint,
+  'fileType' : string,
+  'fileId' : [] | [string],
   'assignmentId' : bigint,
   'submissionId' : bigint,
 }
@@ -80,7 +82,9 @@ export interface DisciplinaryRecord {
 export interface Exam {
   'totalMarks' : bigint,
   'title' : string,
+  'examPaperType' : string,
   'venue' : string,
+  'examPaperFileId' : [] | [string],
   'examId' : bigint,
   'examDate' : string,
   'courseId' : bigint,
@@ -249,6 +253,51 @@ export interface http_request_result {
   'body' : Uint8Array,
   'headers' : Array<http_header>,
 }
+export interface Reminder {
+  'id' : bigint,
+  'title' : string,
+  'message' : string,
+  'reminderType' : string,
+  'targetRole' : string,
+  'sentAt' : bigint,
+  'sentBy' : string,
+  'isRead' : boolean,
+}
+export interface Parent {
+  'id' : bigint,
+  'name' : string,
+  'email' : string,
+  'phone' : string,
+  'studentId' : bigint,
+  'profileImageId' : [] | [string],
+}
+export interface AdminProfile {
+  'name' : string,
+  'email' : string,
+  'role' : string,
+  'profileImageId' : [] | [string],
+}
+export interface BackupData {
+  'students' : Array<Student>,
+  'teachers' : Array<Teacher>,
+  'parents' : Array<Parent>,
+  'books' : Array<Book>,
+  'borrowRecords' : Array<BorrowRecord>,
+  'attendanceRecords' : Array<AttendanceRecord>,
+  'grades' : Array<Grade>,
+  'fees' : Array<Fee>,
+  'examResults' : Array<ExamResult>,
+  'exportedAt' : bigint,
+}
+export interface ExamResult {
+  'id' : bigint,
+  'examId' : bigint,
+  'studentId' : bigint,
+  'score' : number,
+  'maxScore' : number,
+  'remarks' : string,
+  'recordedAt' : bigint,
+}
 export interface _SERVICE {
   '_caffeineStorageBlobIsLive' : ActorMethod<[Uint8Array], boolean>,
   '_caffeineStorageBlobsToDelete' : ActorMethod<[], Array<Uint8Array>>,
@@ -411,7 +460,10 @@ export interface _SERVICE {
   'saveSchoolSettings' : ActorMethod<[SchoolSettings], undefined>,
   'sendMessage' : ActorMethod<[string, string, string, string], bigint>,
   'setStripeConfiguration' : ActorMethod<[StripeConfiguration], undefined>,
-  'submitAssignment' : ActorMethod<[bigint, bigint, string, string], bigint>,
+  'submitAssignment' : ActorMethod<
+    [bigint, bigint, string, [] | [string], string],
+    bigint
+  >,
   'transform' : ActorMethod<[TransformationInput], TransformationOutput>,
   'updateGrade' : ActorMethod<
     [bigint, bigint, bigint, number, string, string, string],
@@ -422,6 +474,24 @@ export interface _SERVICE {
     boolean
   >,
   'updateTeacher' : ActorMethod<[bigint, string, string, string], boolean>,
+  'addParent' : ActorMethod<[string, string, string, bigint], bigint>,
+  'addReminder' : ActorMethod<[string, string, string, string], bigint>,
+  'deleteParent' : ActorMethod<[bigint], boolean>,
+  'editAttendanceRecord' : ActorMethod<[bigint, string, bigint, string], boolean>,
+  'getAdminProfile' : ActorMethod<[], [] | [AdminProfile]>,
+  'getBackupData' : ActorMethod<[], BackupData>,
+  'getParentById' : ActorMethod<[bigint], [] | [Parent]>,
+  'getParents' : ActorMethod<[], Array<Parent>>,
+  'getReminders' : ActorMethod<[], Array<Reminder>>,
+  'getTeacherAttendanceEditCount' : ActorMethod<[bigint, string], bigint>,
+  'getUnreadReminderCount' : ActorMethod<[], bigint>,
+  'markAllRemindersRead' : ActorMethod<[], undefined>,
+  'markReminderRead' : ActorMethod<[bigint], boolean>,
+  'saveAdminProfile' : ActorMethod<[string, string, string], undefined>,
+  'updateAdminProfileImage' : ActorMethod<[string], undefined>,
+  'updateParent' : ActorMethod<[bigint, string, string, string, bigint], boolean>,
+  'updateParentProfileImage' : ActorMethod<[bigint, string], boolean>,
+
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

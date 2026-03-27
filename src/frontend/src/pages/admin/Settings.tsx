@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   CheckCircle2,
   CreditCard,
+  Database,
   Eye,
   EyeOff,
   Palette,
@@ -17,11 +18,14 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
+  useBooks,
   useIsStripeConfigured,
   useSavePaymentConfig,
   useSaveSchoolBranding,
   useSaveSchoolSettings,
   useSchoolSettings,
+  useStudents,
+  useTeachers,
 } from "../../hooks/useQueries";
 
 function bigintToDateStr(ts: bigint): string {
@@ -41,14 +45,14 @@ interface SettingsForm {
 }
 
 const defaultForm: SettingsForm = {
-  schoolName: "EduCore Academy",
-  academicYear: new Date().getFullYear().toString(),
+  schoolName: "Knowledge Group of Educations - Satna",
+  academicYear: "2025-26",
   currentTerm: "Term 1",
   termStartDate: "",
   termEndDate: "",
-  principalName: "",
-  address: "",
-  phone: "",
+  principalName: "Principal",
+  address: "Satna, Madhya Pradesh, India - 485001",
+  phone: "+91-7000000000",
 };
 
 export default function Settings() {
@@ -57,6 +61,115 @@ export default function Settings() {
   const saveMut = useSaveSchoolSettings();
   const brandingMut = useSaveSchoolBranding();
   const paymentMut = useSavePaymentConfig();
+  const { data: allStudents } = useStudents();
+  const { data: allTeachers } = useTeachers();
+  const { data: allBooks } = useBooks();
+
+  // Backup state
+  const [backupStartDate, setBackupStartDate] = useState("");
+  const [backupEndDate, setBackupEndDate] = useState("");
+  const [backupFormat, setBackupFormat] = useState("json");
+  const [backupScopes, setBackupScopes] = useState({
+    students: true,
+    teachers: true,
+    books: true,
+    settings: true,
+  });
+  const [backupLoading, setBackupLoading] = useState(false);
+
+  const handleDownloadBackup = async () => {
+    setBackupLoading(true);
+    try {
+      const data: Record<string, unknown> = {};
+      if (backupScopes.students) data.students = allStudents ?? [];
+      if (backupScopes.teachers) data.teachers = allTeachers ?? [];
+      if (backupScopes.books) data.books = allBooks ?? [];
+      if (backupScopes.settings)
+        data.settings = {
+          schoolName: form.schoolName,
+          academicYear: form.academicYear,
+          address: form.address,
+          phone: form.phone,
+          principalName: form.principalName,
+        };
+      data.exportedAt = new Date().toISOString();
+      data.exportedBy = "Admin";
+      if (backupStartDate) data.dateFrom = backupStartDate;
+      if (backupEndDate) data.dateTo = backupEndDate;
+
+      const dateStr = new Date().toISOString().split("T")[0];
+      const fileName = `educore-backup-${dateStr}`;
+
+      if (backupFormat === "json") {
+        const blob = new Blob(
+          [
+            JSON.stringify(
+              data,
+              (_, v) => (typeof v === "bigint" ? String(v) : v),
+              2,
+            ),
+          ],
+          { type: "application/json" },
+        );
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${fileName}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        // CSV format
+        const students =
+          (data.students as Array<{
+            name: string;
+            email: string;
+            grade: string;
+            classSection: string;
+          }>) ?? [];
+        const teachers =
+          (data.teachers as Array<{
+            name: string;
+            email: string;
+            subject: string;
+          }>) ?? [];
+        let csv = "";
+        if (backupScopes.students && students.length > 0) {
+          csv += "--- STUDENTS ---\n";
+          csv += "ID,Name,Email,Grade,Class\n";
+          students.forEach((s, i) => {
+            csv += `${i + 1},${s.name},${s.email},${s.grade},${s.classSection}\n`;
+          });
+          csv += "\n";
+        }
+        if (backupScopes.teachers && teachers.length > 0) {
+          csv += "--- TEACHERS ---\n";
+          csv += "ID,Name,Email,Subject\n";
+          teachers.forEach((t, i) => {
+            csv += `${i + 1},${t.name},${t.email},${t.subject}\n`;
+          });
+          csv += "\n";
+        }
+        csv += `\nExported: ${new Date().toISOString()}\n`;
+        const blob = new Blob([csv], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${fileName}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      const st = (allStudents ?? []).length;
+      const te = (allTeachers ?? []).length;
+      const bk = (allBooks ?? []).length;
+      toast.success(
+        `Backup downloaded: ${st} students, ${te} teachers, ${bk} books`,
+      );
+    } catch {
+      toast.error("Backup failed");
+    } finally {
+      setBackupLoading(false);
+    }
+  };
 
   // General settings form
   const [form, setForm] = useState<SettingsForm>(defaultForm);
@@ -75,14 +188,15 @@ export default function Settings() {
   useEffect(() => {
     if (settings) {
       setForm({
-        schoolName: settings.schoolName,
-        academicYear: settings.academicYear,
-        currentTerm: settings.currentTerm,
+        schoolName:
+          settings.schoolName || "Knowledge Group of Educations - Satna",
+        academicYear: settings.academicYear || "2025-26",
+        currentTerm: settings.currentTerm || "Term 1",
         termStartDate: bigintToDateStr(settings.termStartDate),
         termEndDate: bigintToDateStr(settings.termEndDate),
-        principalName: settings.principalName,
-        address: settings.address,
-        phone: settings.phone,
+        principalName: settings.principalName || "Principal",
+        address: settings.address || "Satna, Madhya Pradesh, India - 485001",
+        phone: settings.phone || "+91-7000000000",
       });
       if (settings.logoUrl) setLogoUrl(settings.logoUrl);
       if (settings.primaryColor) setPrimaryColor(settings.primaryColor);
@@ -145,7 +259,7 @@ export default function Settings() {
   return (
     <div className="space-y-6 max-w-3xl" data-ocid="settings.page">
       <Tabs defaultValue="general">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="general" data-ocid="settings.general.tab">
             <School size={14} className="mr-1.5" />
             General
@@ -157,6 +271,10 @@ export default function Settings() {
           <TabsTrigger value="payment" data-ocid="settings.payment.tab">
             <CreditCard size={14} className="mr-1.5" />
             Payment
+          </TabsTrigger>
+          <TabsTrigger value="backup" data-ocid="settings.backup.tab">
+            <Database size={14} className="mr-1.5" />
+            Backup
           </TabsTrigger>
         </TabsList>
 
@@ -578,6 +696,121 @@ export default function Settings() {
                   Fees can be paid online using Stripe Checkout. The "Pay Now"
                   button appears on pending fee records.
                 </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── Backup Tab ── */}
+        <TabsContent value="backup" className="space-y-4 mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Database size={16} />
+                Data Backup &amp; Export
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm text-blue-800">
+                <p className="font-semibold">
+                  Download all school data as JSON or CSV
+                </p>
+                <p className="text-xs mt-1">
+                  Includes students, teachers, books, and institution settings
+                  with timestamp.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Date Range — From</Label>
+                  <Input
+                    type="date"
+                    value={backupStartDate}
+                    onChange={(e) => setBackupStartDate(e.target.value)}
+                    data-ocid="settings.backup_start.input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Date Range — To</Label>
+                  <Input
+                    type="date"
+                    value={backupEndDate}
+                    onChange={(e) => setBackupEndDate(e.target.value)}
+                    data-ocid="settings.backup_end.input"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Data Scope</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {(["students", "teachers", "books", "settings"] as const).map(
+                    (scope) => (
+                      <label
+                        key={scope}
+                        className="flex items-center gap-2 cursor-pointer p-2 rounded-lg border border-border hover:bg-muted/50"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={backupScopes[scope]}
+                          onChange={(e) =>
+                            setBackupScopes((p) => ({
+                              ...p,
+                              [scope]: e.target.checked,
+                            }))
+                          }
+                          className="rounded"
+                          data-ocid={`settings.backup_${scope}.checkbox`}
+                        />
+                        <span className="text-sm capitalize">{scope}</span>
+                      </label>
+                    ),
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Export Format</Label>
+                <div className="flex gap-3">
+                  {[
+                    { value: "json", label: "JSON" },
+                    { value: "csv", label: "CSV / Excel" },
+                  ].map(({ value, label }) => (
+                    <label
+                      key={value}
+                      className="flex items-center gap-2 cursor-pointer p-2 rounded-lg border border-border hover:bg-muted/50"
+                    >
+                      <input
+                        type="radio"
+                        name="backupFormat"
+                        value={value}
+                        checked={backupFormat === value}
+                        onChange={() => setBackupFormat(value)}
+                        data-ocid={`settings.backup_format_${value}.radio`}
+                      />
+                      <span className="text-sm font-medium">{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-1">
+                <p className="text-xs text-muted-foreground mb-3">
+                  Summary: {(allStudents ?? []).length} students ·{" "}
+                  {(allTeachers ?? []).length} teachers ·{" "}
+                  {(allBooks ?? []).length} books
+                </p>
+                <Button
+                  onClick={handleDownloadBackup}
+                  disabled={backupLoading}
+                  data-ocid="settings.backup.primary_button"
+                >
+                  <Database size={14} className="mr-2" />
+                  {backupLoading
+                    ? "Preparing..."
+                    : `Download Backup (.${backupFormat})`}
+                </Button>
               </div>
             </CardContent>
           </Card>

@@ -39,9 +39,11 @@ export const Announcement = IDL.Record({
   'announcementId' : IDL.Nat,
 });
 export const AssignmentSubmission = IDL.Record({
+  'content' : IDL.Text,
   'studentId' : IDL.Nat,
-  'note' : IDL.Text,
-  'submittedAt' : IDL.Text,
+  'submittedAt' : IDL.Int,
+  'fileType' : IDL.Text,
+  'fileId' : IDL.Opt(IDL.Text),
   'assignmentId' : IDL.Nat,
   'submissionId' : IDL.Nat,
 });
@@ -82,7 +84,9 @@ export const UserProfile = IDL.Record({
 export const Exam = IDL.Record({
   'totalMarks' : IDL.Nat,
   'title' : IDL.Text,
+  'examPaperType' : IDL.Text,
   'venue' : IDL.Text,
+  'examPaperFileId' : IDL.Opt(IDL.Text),
   'examId' : IDL.Nat,
   'examDate' : IDL.Text,
   'courseId' : IDL.Nat,
@@ -521,7 +525,7 @@ export const idlService = IDL.Service({
     ),
   'setStripeConfiguration' : IDL.Func([StripeConfiguration], [], []),
   'submitAssignment' : IDL.Func(
-      [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
+      [IDL.Nat, IDL.Nat, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
       [IDL.Nat],
       [],
     ),
@@ -581,9 +585,11 @@ export const idlFactory = ({ IDL }) => {
     'announcementId' : IDL.Nat,
   });
   const AssignmentSubmission = IDL.Record({
+    'content' : IDL.Text,
     'studentId' : IDL.Nat,
-    'note' : IDL.Text,
-    'submittedAt' : IDL.Text,
+    'submittedAt' : IDL.Int,
+    'fileType' : IDL.Text,
+    'fileId' : IDL.Opt(IDL.Text),
     'assignmentId' : IDL.Nat,
     'submissionId' : IDL.Nat,
   });
@@ -624,7 +630,9 @@ export const idlFactory = ({ IDL }) => {
   const Exam = IDL.Record({
     'totalMarks' : IDL.Nat,
     'title' : IDL.Text,
+    'examPaperType' : IDL.Text,
     'venue' : IDL.Text,
+    'examPaperFileId' : IDL.Opt(IDL.Text),
     'examId' : IDL.Nat,
     'examDate' : IDL.Text,
     'courseId' : IDL.Nat,
@@ -1068,7 +1076,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'setStripeConfiguration' : IDL.Func([StripeConfiguration], [], []),
     'submitAssignment' : IDL.Func(
-        [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
+        [IDL.Nat, IDL.Nat, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
         [IDL.Nat],
         [],
       ),

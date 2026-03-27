@@ -19,7 +19,9 @@ import {
   Shield,
   Star,
   TrendingUp,
+  Trophy,
   Users,
+  Video,
 } from "lucide-react";
 import type { Role } from "../App";
 
@@ -32,6 +34,7 @@ interface SidebarProps {
   onLogout: () => void;
   principal?: string;
   unreadMessages?: number;
+  unreadReminders?: number;
   schoolName?: string;
   logoUrl?: string;
   primaryColor?: string;
@@ -47,6 +50,7 @@ const adminNav = [
   { label: "LMS", page: "LMS", icon: Megaphone },
   { label: "Grades", page: "Grades", icon: Star },
   { label: "Exams", page: "Exams", icon: ClipboardList },
+  { label: "Exam Results", page: "ExamResults", icon: Trophy },
   { label: "Fees", page: "Fees", icon: CreditCard },
   { label: "Timetable", page: "Timetable", icon: Calendar },
   { label: "Calendar", page: "Calendar", icon: Calendar },
@@ -56,6 +60,7 @@ const adminNav = [
   { label: "Report Cards", page: "ReportCard", icon: FileText },
   { label: "Analytics", page: "Analytics", icon: BarChart2 },
   { label: "Notifications", page: "Notifications", icon: Bell },
+  { label: "Parents", page: "Parents", icon: Baby },
   { label: "Settings", page: "Settings", icon: Settings },
 ];
 
@@ -64,10 +69,12 @@ const teacherNav = [
   { label: "Timetable", page: "TeacherTimetable", icon: Calendar },
   { label: "Grades", page: "TeacherGrades", icon: Star },
   { label: "Exams", page: "TeacherExams", icon: ClipboardList },
+  { label: "Exam Results", page: "ExamResults", icon: Trophy },
   { label: "Library", page: "Library", icon: Library },
   { label: "Calendar", page: "TeacherCalendar", icon: Calendar },
   { label: "Study Materials", page: "TeacherMaterials", icon: FileText },
   { label: "Messages", page: "TeacherMessaging", icon: MessageSquare },
+  { label: "Video Call", page: "WebRTCCall", icon: Video },
 ];
 
 const studentNav = [
@@ -81,6 +88,7 @@ const studentNav = [
   { label: "Study Materials", page: "StudentMaterials", icon: FileText },
   { label: "Messages", page: "StudentMessaging", icon: MessageSquare },
   { label: "Performance", page: "StudentPerformance", icon: TrendingUp },
+  { label: "Video Call", page: "WebRTCCall", icon: Video },
 ];
 
 const parentNav = [
@@ -94,6 +102,7 @@ function NavItems({
   activePage,
   onNavigate,
   unreadMessages,
+  unreadReminders,
   activeColor,
 }: {
   items: {
@@ -104,6 +113,7 @@ function NavItems({
   activePage: string;
   onNavigate: (page: string) => void;
   unreadMessages?: number;
+  unreadReminders?: number;
   activeColor: string;
 }) {
   return (
@@ -131,6 +141,13 @@ function NavItems({
                 {unreadMessages > 9 ? "9+" : unreadMessages}
               </span>
             ) : null}
+            {page === "Notifications" &&
+            unreadReminders &&
+            unreadReminders > 0 ? (
+              <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                {unreadReminders > 9 ? "9+" : unreadReminders}
+              </span>
+            ) : null}
           </button>
         );
       })}
@@ -147,6 +164,7 @@ export default function Sidebar({
   onLogout,
   principal,
   unreadMessages,
+  unreadReminders,
   schoolName,
   logoUrl,
   primaryColor,
@@ -201,6 +219,7 @@ export default function Sidebar({
           activePage={activePage}
           onNavigate={onNavigate}
           unreadMessages={unreadMessages}
+          unreadReminders={unreadReminders}
           activeColor={activeColor}
         />
       </nav>

@@ -6,18 +6,21 @@ import { useInternetIdentity } from "./hooks/useInternetIdentity";
 import { useSchoolSettings, useSeedData } from "./hooks/useQueries";
 import LoginPage from "./pages/LoginPage";
 import Messaging from "./pages/Messaging";
+import WebRTCCall from "./pages/WebRTCCall";
 import Analytics from "./pages/admin/Analytics";
 import Attendance from "./pages/admin/Attendance";
 import CalendarPage from "./pages/admin/Calendar";
 import Courses from "./pages/admin/Courses";
 import AdminDashboard from "./pages/admin/Dashboard";
 import DisciplinaryRecords from "./pages/admin/DisciplinaryRecords";
+import ExamResults from "./pages/admin/ExamResults";
 import Exams from "./pages/admin/Exams";
 import Fees from "./pages/admin/Fees";
 import Grades from "./pages/admin/Grades";
 import LMS from "./pages/admin/LMS";
 import Library from "./pages/admin/Library";
 import Notifications from "./pages/admin/Notifications";
+import Parents from "./pages/admin/Parents";
 import ReportCard from "./pages/admin/ReportCard";
 import Settings from "./pages/admin/Settings";
 import Students from "./pages/admin/Students";
@@ -41,6 +44,7 @@ const pageTitles: Record<string, string> = {
   LMS: "Learning Management System",
   Grades: "Grade Management",
   Exams: "Exam Management",
+  ExamResults: "Exam Results",
   Fees: "Fee Management",
   Timetable: "Timetable",
   Notifications: "Notifications",
@@ -51,6 +55,8 @@ const pageTitles: Record<string, string> = {
   ReportCard: "Report Cards",
   Analytics: "Analytics Dashboard",
   Settings: "School Settings",
+  Parents: "Parent Management",
+  WebRTCCall: "Video Communication",
   TeacherDashboard: "Teacher Dashboard",
   TeacherTimetable: "My Timetable",
   TeacherGrades: "Grade Entry",
@@ -147,6 +153,8 @@ export default function App() {
       case "Exams":
       case "TeacherExams":
         return <Exams />;
+      case "ExamResults":
+        return <ExamResults />;
       case "Fees":
         return <Fees />;
       case "Timetable":
@@ -177,6 +185,10 @@ export default function App() {
         return <Analytics />;
       case "Settings":
         return <Settings />;
+      case "Parents":
+        return <Parents />;
+      case "WebRTCCall":
+        return <WebRTCCall role={role} />;
       case "TeacherDashboard":
         return <TeacherDashboard defaultTab="overview" />;
       case "StudentDashboard":

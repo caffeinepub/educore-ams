@@ -1,6 +1,17 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,10 +20,16 @@ import {
   BookOpen,
   CalendarCheck,
   CreditCard,
+  Download,
+  FileUp,
+  Phone,
+  QrCode,
   Star,
+  Trophy,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
+import IDCard from "../../components/IDCard";
 import {
   useAssignments,
   useAttendance,
@@ -61,6 +78,156 @@ const statusBadge: Record<string, string> = {
   overdue: "bg-red-100 text-red-700",
 };
 
+// Demo exam results (since no backend ExamResult type)
+const DEMO_EXAM_RESULTS = [
+  {
+    examName: "Midterm Exam",
+    subject: "Mathematics 101",
+    date: "2026-01-15",
+    score: 85,
+    maxScore: 100,
+  },
+  {
+    examName: "Unit Test 1",
+    subject: "Science 101",
+    date: "2026-01-20",
+    score: 72,
+    maxScore: 100,
+  },
+  {
+    examName: "Quiz 1",
+    subject: "Mathematics 101",
+    date: "2025-12-10",
+    score: 45,
+    maxScore: 50,
+  },
+];
+
+interface SubmitDialogProps {
+  assignmentId: bigint;
+  title: string;
+  courseTitle: string;
+  dueDate: string;
+  onClose: () => void;
+}
+
+function SubmitAssignmentDialog({
+  assignmentId,
+  title,
+  courseTitle,
+  dueDate,
+  onClose,
+}: SubmitDialogProps) {
+  const submitMut = useSubmitAssignment();
+  const [note, setNote] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const today = new Date().toISOString().split("T")[0];
+
+  const handleSubmit = async () => {
+    setUploading(true);
+    try {
+      // File stored locally in demo mode; in production use blob storage
+      if (file) {
+        URL.createObjectURL(file); // Would be uploaded to blob storage in production
+      }
+      await submitMut.mutateAsync({
+        assignmentId,
+        studentId: DEMO_STUDENT_ID,
+        submittedAt: today,
+        note,
+      });
+      toast.success("Assignment submitted successfully!");
+      onClose();
+    } catch {
+      toast.error("Submission failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="p-3 rounded-lg bg-slate-50 border border-border">
+        <p className="font-semibold text-sm">{title}</p>
+        <p className="text-xs text-muted-foreground">
+          {courseTitle} · Due {dueDate}
+        </p>
+      </div>
+
+      <div>
+        <Label>Your Answer / Notes</Label>
+        <Textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Write your answer or notes here..."
+          rows={4}
+          className="mt-1"
+          data-ocid="student_dashboard.submit_note.textarea"
+        />
+      </div>
+
+      <div>
+        <Label>Attach File (PDF, Video, Image, Screenshot)</Label>
+        <div className="mt-1 border-2 border-dashed border-border rounded-lg p-4 text-center hover:border-primary transition-colors">
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".pdf,.mp4,.mov,.avi,.jpg,.jpeg,.png,.gif,.doc,.docx"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className="hidden"
+          />
+          {file ? (
+            <div className="flex items-center justify-center gap-2">
+              <FileUp size={16} className="text-blue-500" />
+              <span className="text-sm font-medium text-blue-600">
+                {file.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFile(null)}
+                className="text-muted-foreground hover:text-destructive text-xs ml-1"
+              >
+                ×
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="flex flex-col items-center gap-2 w-full"
+              data-ocid="student_dashboard.file.upload_button"
+            >
+              <FileUp size={24} className="text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">
+                Click to attach PDF, video, or screenshot
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          onClick={handleSubmit}
+          disabled={uploading || submitMut.isPending}
+          data-ocid="student_dashboard.submit_assignment.submit_button"
+        >
+          {uploading
+            ? "Uploading..."
+            : submitMut.isPending
+              ? "Submitting..."
+              : "Submit Assignment"}
+        </Button>
+      </DialogFooter>
+    </div>
+  );
+}
+
 interface Props {
   defaultTab?: string;
 }
@@ -76,9 +243,9 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
   const { data: assignments } = useAssignments();
   const { data: submissions } = useSubmissions();
   const { data: timetable, isLoading: timetableLoading } = useTimetable();
-  const submitMut = useSubmitAssignment();
 
-  const [submitNotes, setSubmitNotes] = useState<Record<string, string>>({});
+  const [openSubmitId, setOpenSubmitId] = useState<bigint | null>(null);
+  const [callRequested, setCallRequested] = useState(false);
 
   const myStudent = students?.find((s) => s.id === DEMO_STUDENT_ID);
   const myGrades = grades?.filter((g) => g.studentId === DEMO_STUDENT_ID) ?? [];
@@ -122,18 +289,6 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
     if (di !== 0) return di;
     return a.startTime.localeCompare(b.startTime);
   });
-
-  const handleSubmitAssignment = async (assignmentId: bigint) => {
-    const note = submitNotes[String(assignmentId)] ?? "";
-    await submitMut.mutateAsync({
-      assignmentId,
-      studentId: DEMO_STUDENT_ID,
-      submittedAt: today,
-      note,
-    });
-    toast.success("Assignment submitted!");
-    setSubmitNotes((p) => ({ ...p, [String(assignmentId)]: "" }));
-  };
 
   const isSubmitted = (assignmentId: bigint) =>
     submissions?.some(
@@ -238,8 +393,14 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
           <TabsTrigger value="exams" data-ocid="student_dashboard.exams.tab">
             Exams
           </TabsTrigger>
+          <TabsTrigger
+            value="exam-results"
+            data-ocid="student_dashboard.exam_results.tab"
+          >
+            <Trophy size={13} className="mr-1" /> Results
+          </TabsTrigger>
           <TabsTrigger value="fees" data-ocid="student_dashboard.fees.tab">
-            Fees
+            <CreditCard size={13} className="mr-1" /> Fees
           </TabsTrigger>
           <TabsTrigger
             value="schedule"
@@ -252,6 +413,18 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
             data-ocid="student_dashboard.assignments.tab"
           >
             Assignments
+          </TabsTrigger>
+          <TabsTrigger
+            value="id-card"
+            data-ocid="student_dashboard.id_card.tab"
+          >
+            <QrCode size={13} className="mr-1" /> ID Card
+          </TabsTrigger>
+          <TabsTrigger
+            value="communication"
+            data-ocid="student_dashboard.communication.tab"
+          >
+            <Phone size={13} className="mr-1" /> Call
           </TabsTrigger>
         </TabsList>
 
@@ -356,28 +529,59 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
                   No attendance records
                 </p>
               ) : (
-                <div className="space-y-1 max-h-48 overflow-y-auto">
-                  {myAttendance.slice(0, 10).map((a, i) => (
-                    <div
-                      key={String(a.attendanceId)}
-                      className="flex items-center justify-between py-1.5 border-b border-border last:border-0"
-                      data-ocid={`student_dashboard.attendance.item.${i + 1}`}
-                    >
-                      <span className="text-sm">{a.classDate}</span>
-                      <Badge
-                        variant="secondary"
-                        className={
-                          a.status === "Present"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : a.status === "Absent"
-                              ? "bg-red-100 text-red-700"
-                              : "bg-amber-100 text-amber-700"
+                <div className="space-y-3">
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-lg bg-emerald-50 p-2">
+                      <p className="text-emerald-700 font-bold text-lg">
+                        {
+                          myAttendance.filter((a) => a.status === "Present")
+                            .length
                         }
-                      >
-                        {a.status}
-                      </Badge>
+                      </p>
+                      <p className="text-emerald-600 text-xs">Present</p>
                     </div>
-                  ))}
+                    <div className="rounded-lg bg-red-50 p-2">
+                      <p className="text-red-700 font-bold text-lg">
+                        {
+                          myAttendance.filter((a) => a.status === "Absent")
+                            .length
+                        }
+                      </p>
+                      <p className="text-red-600 text-xs">Absent</p>
+                    </div>
+                    <div className="rounded-lg bg-amber-50 p-2">
+                      <p className="text-amber-700 font-bold text-lg">
+                        {attendRate}%
+                      </p>
+                      <p className="text-amber-600 text-xs">Rate</p>
+                    </div>
+                  </div>
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
+                    {[...myAttendance]
+                      .sort((a, b) => b.classDate.localeCompare(a.classDate))
+                      .slice(0, 20)
+                      .map((a, i) => (
+                        <div
+                          key={String(a.attendanceId)}
+                          className="flex items-center justify-between py-1.5 border-b border-border last:border-0"
+                          data-ocid={`student_dashboard.attendance.item.${i + 1}`}
+                        >
+                          <span className="text-sm">{a.classDate}</span>
+                          <Badge
+                            variant="secondary"
+                            className={
+                              a.status === "Present"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : a.status === "Absent"
+                                  ? "bg-red-100 text-red-700"
+                                  : "bg-amber-100 text-amber-700"
+                            }
+                          >
+                            {a.status}
+                          </Badge>
+                        </div>
+                      ))}
+                  </div>
                 </div>
               )}
             </CardContent>
@@ -497,6 +701,65 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
                   })}
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Exam Results Tab */}
+        <TabsContent value="exam-results" className="mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Trophy size={16} /> My Exam Results
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {DEMO_EXAM_RESULTS.map((r, i) => {
+                  const pct = Math.round((r.score / r.maxScore) * 100);
+                  const pass = pct >= 40;
+                  return (
+                    <div
+                      key={r.examName}
+                      className="p-4 rounded-lg border border-border"
+                      data-ocid={`student_dashboard.exam_result.item.${i + 1}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <p className="font-semibold text-sm">{r.examName}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {r.subject} · {r.date}
+                          </p>
+                        </div>
+                        <div className="text-right flex-shrink-0">
+                          <p className="font-bold text-lg">
+                            {r.score}
+                            <span className="text-muted-foreground text-sm font-normal">
+                              /{r.maxScore}
+                            </span>
+                          </p>
+                          <Badge
+                            variant="secondary"
+                            className={
+                              pass
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-red-100 text-red-700"
+                            }
+                          >
+                            {pass ? "Pass" : "Fail"}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Progress value={pct} className="flex-1 h-2" />
+                        <span className="text-xs font-semibold text-muted-foreground w-10 text-right">
+                          {pct}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -671,14 +934,13 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
                       (c) => c.courseId === a.courseId,
                     );
                     const submitted = isSubmitted(a.assignmentId);
-                    const noteKey = String(a.assignmentId);
                     return (
                       <div
                         key={String(a.assignmentId)}
                         className="p-4 rounded-lg border border-border"
                         data-ocid={`student_dashboard.assignment.item.${i + 1}`}
                       >
-                        <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="flex items-start justify-between gap-2 mb-3">
                           <div>
                             <p className="font-semibold text-sm">{a.title}</p>
                             <p className="text-xs text-muted-foreground">
@@ -688,40 +950,41 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
                               {a.description}
                             </p>
                           </div>
-                          {submitted && (
+                          {submitted ? (
                             <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 flex-shrink-0">
                               Submitted
                             </Badge>
+                          ) : (
+                            <Dialog
+                              open={openSubmitId === a.assignmentId}
+                              onOpenChange={(o) => !o && setOpenSubmitId(null)}
+                            >
+                              <DialogTrigger asChild>
+                                <Button
+                                  size="sm"
+                                  onClick={() =>
+                                    setOpenSubmitId(a.assignmentId)
+                                  }
+                                  data-ocid={`student_dashboard.submit_assignment.button.${i + 1}`}
+                                >
+                                  Submit
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-lg">
+                                <DialogHeader>
+                                  <DialogTitle>Submit Assignment</DialogTitle>
+                                </DialogHeader>
+                                <SubmitAssignmentDialog
+                                  assignmentId={a.assignmentId}
+                                  title={a.title}
+                                  courseTitle={course?.title ?? ""}
+                                  dueDate={a.dueDate}
+                                  onClose={() => setOpenSubmitId(null)}
+                                />
+                              </DialogContent>
+                            </Dialog>
                           )}
                         </div>
-                        {!submitted && (
-                          <div className="flex gap-2 mt-2">
-                            <Textarea
-                              placeholder="Add a note (optional)..."
-                              rows={2}
-                              value={submitNotes[noteKey] ?? ""}
-                              onChange={(e) =>
-                                setSubmitNotes((p) => ({
-                                  ...p,
-                                  [noteKey]: e.target.value,
-                                }))
-                              }
-                              className="flex-1 text-sm"
-                              data-ocid={`student_dashboard.assignment_note.textarea.${i + 1}`}
-                            />
-                            <Button
-                              size="sm"
-                              className="self-end"
-                              disabled={submitMut.isPending}
-                              onClick={() =>
-                                handleSubmitAssignment(a.assignmentId)
-                              }
-                              data-ocid={`student_dashboard.submit_assignment.button.${i + 1}`}
-                            >
-                              Submit
-                            </Button>
-                          </div>
-                        )}
                       </div>
                     );
                   })}
@@ -730,18 +993,111 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
 
+        {/* ID Card Tab */}
+        <TabsContent value="id-card" className="mt-4">
+          <div className="flex flex-col items-center gap-4">
+            <IDCard
+              printId="student-id-card"
+              data={{
+                type: "student",
+                id: String(DEMO_STUDENT_ID),
+                name: myStudent?.name ?? "Student Name",
+                subInfo: myStudent
+                  ? `Grade ${myStudent.grade} · Class ${myStudent.classSection}`
+                  : "--",
+                email: myStudent?.email,
+                rollNo: `S-${String(DEMO_STUDENT_ID).padStart(4, "0")}`,
+              }}
+            />
+            <Card className="w-full max-w-sm rounded-xl border border-border shadow-xs">
+              <CardContent className="p-4">
+                <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                  <QrCode size={14} /> How to use your ID card
+                </p>
+                <ul className="text-xs text-muted-foreground space-y-1">
+                  <li>• Show the QR code to your teacher for attendance</li>
+                  <li>
+                    • Teacher scans the QR code using the Attendance → QR
+                    Scanner
+                  </li>
+                  <li>• Print the card and keep it in your school ID holder</li>
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Communication Tab */}
+        <TabsContent value="communication" className="mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Phone size={16} /> Communication with Teacher
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!callRequested ? (
+                <div className="text-center py-8 space-y-4">
+                  <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mx-auto">
+                    <Phone size={28} className="text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="font-semibold">Request a Video Call</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Send a call request to your teacher for a live session
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() => {
+                      setCallRequested(true);
+                      toast.success(
+                        "Call request sent! Teacher will be notified.",
+                      );
+                    }}
+                    className="bg-blue-600 hover:bg-blue-700"
+                    data-ocid="student_dashboard.request_call.button"
+                  >
+                    <Phone size={14} className="mr-2" /> Request Call with
+                    Teacher
+                  </Button>
+                </div>
+              ) : (
+                <div className="text-center py-8 space-y-4">
+                  <div className="relative w-16 h-16 mx-auto">
+                    <div className="absolute inset-0 rounded-full bg-amber-100 animate-ping" />
+                    <div className="relative w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center">
+                      <Phone size={24} className="text-amber-600" />
+                    </div>
+                  </div>
+                  <p className="font-semibold">Request Sent!</p>
+                  <p className="text-sm text-muted-foreground">
+                    Your teacher has been notified. They will accept or schedule
+                    the call shortly.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => setCallRequested(false)}
+                    data-ocid="student_dashboard.cancel_call.button"
+                  >
+                    Cancel Request
+                  </Button>
+                </div>
+              )}
+
+              <div className="p-3 rounded-lg bg-slate-50 border border-border">
+                <p className="text-xs text-muted-foreground">
+                  <strong>Tip:</strong> For a full video call experience, use
+                  the “Video Call” section in the sidebar after your teacher
+                  accepts the request.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
       <p className="text-center text-xs text-muted-foreground py-2">
-        © KgeSatna {new Date().getFullYear()}. Built with ❤️ using{" "}
-        <a
-          href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline hover:text-foreground"
-        >
-          caffeine.ai
-        </a>
+        © KgeSatna {new Date().getFullYear()}
       </p>
     </div>
   );

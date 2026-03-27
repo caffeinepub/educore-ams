@@ -29,8 +29,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ExternalLink, FileUp, Plus, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   useAddExam,
@@ -53,19 +53,30 @@ export default function Exams() {
     venue: "",
   });
   const [deleteId, setDeleteId] = useState<bigint | null>(null);
+  const [paperFile, setPaperFile] = useState<File | null>(null);
+  // local map of examId -> object URL for uploaded papers
+  const [examPapers, setExamPapers] = useState<Map<string, string>>(new Map());
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const handleAdd = async () => {
     if (!form.courseId || !form.title || !form.examDate) {
       toast.error("Course, title, and date are required");
       return;
     }
-    await addMut.mutateAsync({
+    const examId = await addMut.mutateAsync({
       courseId: BigInt(form.courseId),
       title: form.title,
       examDate: form.examDate,
       totalMarks: BigInt(form.totalMarks || "100"),
       venue: form.venue,
     });
+    // If a paper was selected, store it locally
+    if (paperFile && examId !== undefined) {
+      const url = URL.createObjectURL(paperFile);
+      setExamPapers((prev) => new Map(prev).set(String(examId), url));
+      setPaperFile(null);
+      if (fileRef.current) fileRef.current.value = "";
+    }
     toast.success("Exam scheduled");
     setForm({
       courseId: "",
@@ -154,6 +165,28 @@ export default function Exams() {
               />
             </div>
           </div>
+          <div className="mt-4">
+            <Label>Exam Paper (PDF, optional)</Label>
+            <div className="flex gap-2 items-center mt-1">
+              <Input
+                ref={fileRef}
+                type="file"
+                accept=".pdf,.doc,.docx"
+                onChange={(e) => setPaperFile(e.target.files?.[0] ?? null)}
+                className="flex-1"
+                data-ocid="exams.paper.upload_button"
+              />
+              {paperFile && (
+                <Badge
+                  variant="secondary"
+                  className="flex-shrink-0 bg-blue-100 text-blue-700"
+                >
+                  <FileUp size={12} className="mr-1" />
+                  {paperFile.name}
+                </Badge>
+              )}
+            </div>
+          </div>
           <Button
             className="mt-4"
             onClick={handleAdd}
@@ -182,20 +215,21 @@ export default function Exams() {
                   <TableHead>Marks</TableHead>
                   <TableHead>Venue</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Paper</TableHead>
                   <TableHead>Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody data-ocid="exams.table">
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={7}>
+                    <TableCell colSpan={8}>
                       <Skeleton className="h-4 w-full" />
                     </TableCell>
                   </TableRow>
                 ) : exams?.length === 0 ? (
                   <TableRow data-ocid="exams.empty_state">
                     <TableCell
-                      colSpan={7}
+                      colSpan={8}
                       className="text-center text-muted-foreground py-10"
                     >
                       No exams scheduled
@@ -207,6 +241,9 @@ export default function Exams() {
                       (c) => c.courseId === e.courseId,
                     );
                     const isPast = e.examDate < today;
+                    const paperUrl =
+                      examPapers.get(String(e.examId)) ??
+                      (e.examPaperFileId || null);
                     return (
                       <TableRow
                         key={String(e.examId)}
@@ -230,6 +267,22 @@ export default function Exams() {
                           >
                             {isPast ? "Completed" : "Upcoming"}
                           </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {paperUrl ? (
+                            <a
+                              href={paperUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-1 text-blue-600 hover:underline text-xs"
+                            >
+                              <ExternalLink size={12} /> View Paper
+                            </a>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              —
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell>
                           <Button
