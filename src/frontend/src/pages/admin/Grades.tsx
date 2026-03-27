@@ -37,7 +37,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { Download, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -49,6 +56,8 @@ import {
   useUpdateGrade,
 } from "../../hooks/useQueries";
 import { exportToCSV } from "../../utils/csv";
+import { exportToExcel } from "../../utils/excelExport";
+import { exportToPDF } from "../../utils/pdfExport";
 
 const LETTER_GRADES = [
   "A",
@@ -152,25 +161,35 @@ export default function Grades() {
     setDeleteId(null);
   };
 
-  const handleExport = () => {
-    if (!grades) return;
-    exportToCSV(
-      grades.map((g) => ({
-        gradeId: String(g.gradeId),
-        student:
-          students?.find((s) => s.id === g.studentId)?.name ??
-          String(g.studentId),
-        course:
-          courses?.find((c) => c.courseId === g.courseId)?.title ??
-          String(g.courseId),
-        score: g.score,
-        letterGrade: g.letterGrade,
-        remarks: g.remarks,
-        gradedAt: g.gradedAt,
-      })),
-      "grades.csv",
-    );
-  };
+  const getExportData = () =>
+    (grades ?? []).map((g) => ({
+      gradeId: String(g.gradeId),
+      student:
+        students?.find((s) => s.id === g.studentId)?.name ??
+        String(g.studentId),
+      course:
+        courses?.find((c) => c.courseId === g.courseId)?.title ??
+        String(g.courseId),
+      score: g.score,
+      letterGrade: g.letterGrade,
+      remarks: g.remarks,
+      gradedAt: g.gradedAt,
+    }));
+
+  const EXPORT_COLS = [
+    { header: "Student", key: "student" },
+    { header: "Course", key: "course" },
+    { header: "Score", key: "score" },
+    { header: "Grade", key: "letterGrade" },
+    { header: "Remarks", key: "remarks" },
+    { header: "Date", key: "gradedAt" },
+  ];
+
+  const handleExportCSV = () => exportToCSV(getExportData(), "grades.csv");
+  const handleExportPDF = () =>
+    exportToPDF("Grade Records", EXPORT_COLS, getExportData(), "grades.pdf");
+  const handleExportExcel = () =>
+    exportToExcel(EXPORT_COLS, getExportData(), "grades.xls");
 
   const isPending = addMut.isPending || updateMut.isPending;
 
@@ -185,10 +204,26 @@ export default function Grades() {
             <Button
               variant="outline"
               size="sm"
-              onClick={handleExport}
+              onClick={handleExportCSV}
               data-ocid="grades.export.button"
             >
-              <Download size={14} className="mr-1" /> Export CSV
+              <Download size={14} className="mr-1" /> CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPDF}
+              data-ocid="grades.exportpdf.button"
+            >
+              <FileText size={14} className="mr-1" /> PDF
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportExcel}
+              data-ocid="grades.exportexcel.button"
+            >
+              <FileSpreadsheet size={14} className="mr-1" /> Excel
             </Button>
             <Button
               size="sm"

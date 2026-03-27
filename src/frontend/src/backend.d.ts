@@ -1,207 +1,280 @@
 import type { Principal } from "@icp-sdk/core/principal";
-
-export interface Student {
+export interface Some<T> {
+    __kind__: "Some";
+    value: T;
+}
+export interface None {
+    __kind__: "None";
+}
+export type Option<T> = Some<T> | None;
+export interface SchoolEvent {
     id: bigint;
-    name: string;
-    email: string;
-    grade: string;
-    classSection: string;
-    profileImageId?: string;
+    title: string;
+    createdAt: bigint;
+    description: string;
+    eventDate: bigint;
+    eventType: Variant_exam_meeting_holiday_activity;
+}
+export interface SchoolSettings {
+    termStartDate: bigint;
+    termEndDate: bigint;
+    academicYear: string;
+    currentTerm: string;
+    address: string;
+    principalName: string;
+    phone: string;
+    schoolName: string;
+}
+export interface Fee {
+    status: string;
+    studentId: bigint;
+    feeType: string;
+    dueDate: string;
+    paidDate?: string;
+    amount: number;
+    feeId: bigint;
+}
+export interface TimetableEntry {
+    startTime: string;
+    endTime: string;
+    dayOfWeek: string;
+    room: string;
+    entryId: bigint;
+    teacherId: bigint;
+    courseId: bigint;
 }
 export interface Teacher {
     id: bigint;
+    profileImageId?: string;
+    subject: string;
     name: string;
     email: string;
-    subject: string;
-    profileImageId?: string;
 }
 export interface Book {
     id: bigint;
     title: string;
-    author: string;
-    isbn: string;
-    totalCopies: bigint;
     availableCopies: bigint;
+    isbn: string;
+    author: string;
+    totalCopies: bigint;
+}
+export interface AssignmentSubmission {
+    studentId: bigint;
+    note: string;
+    submittedAt: string;
+    assignmentId: bigint;
+    submissionId: bigint;
+}
+export interface Course {
+    title: string;
+    description: string;
+    teacherId: bigint;
+    courseId: bigint;
+}
+export interface Grade {
+    studentId: bigint;
+    gradedAt: string;
+    gradeId: bigint;
+    score: number;
+    courseId: bigint;
+    letterGrade: string;
+    remarks: string;
+}
+export interface DisciplinaryRecord {
+    id: bigint;
+    studentId: bigint;
+    description: string;
+    recordedAt: bigint;
+    recordedBy: string;
+    actionTaken: string;
+    incidentDate: bigint;
+    incidentType: Variant_warning_counseling_expulsion_suspension;
+}
+export interface Notification {
+    title: string;
+    createdAt: string;
+    message: string;
+    targetRole: string;
+    notificationId: bigint;
+}
+export interface StudyMaterial {
+    id: bigint;
+    title: string;
+    description: string;
+    resourceType: Variant_pdf_video_link_document;
+    resourceUrl: string;
+    courseId: bigint;
+    uploadedAt: bigint;
+    uploadedBy: bigint;
+}
+export interface Message {
+    id: bigint;
+    subject: string;
+    body: string;
+    isRead: boolean;
+    sentAt: bigint;
+    toRole: string;
+    fromRole: string;
+}
+export interface Exam {
+    totalMarks: bigint;
+    title: string;
+    venue: string;
+    examId: bigint;
+    examDate: string;
+    courseId: bigint;
 }
 export interface BorrowRecord {
-    borrowId: bigint;
     studentId: bigint;
-    bookId: bigint;
     borrowDate: string;
+    bookId: bigint;
+    borrowId: bigint;
     returnDate: string;
     returned: boolean;
 }
 export interface AttendanceRecord {
-    attendanceId: bigint;
+    status: string;
     studentId: bigint;
     classDate: string;
-    status: string;
-}
-export interface Course {
-    courseId: bigint;
-    title: string;
-    description: string;
-    teacherId: bigint;
+    attendanceId: bigint;
 }
 export interface Assignment {
+    title: string;
+    dueDate: string;
+    description: string;
     assignmentId: bigint;
     courseId: bigint;
-    title: string;
-    description: string;
-    dueDate: string;
 }
 export interface Announcement {
-    announcementId: bigint;
-    courseId: bigint;
     title: string;
     content: string;
     createdAt: string;
-}
-export interface Grade {
-    gradeId: bigint;
-    studentId: bigint;
     courseId: bigint;
-    score: number;
-    letterGrade: string;
-    remarks: string;
-    gradedAt: string;
-}
-export interface Exam {
-    examId: bigint;
-    courseId: bigint;
-    title: string;
-    examDate: string;
-    totalMarks: bigint;
-    venue: string;
-}
-export interface Fee {
-    feeId: bigint;
-    studentId: bigint;
-    amount: number;
-    feeType: string;
-    status: string;
-    dueDate: string;
-    paidDate?: string;
-}
-export interface TimetableEntry {
-    entryId: bigint;
-    courseId: bigint;
-    teacherId: bigint;
-    dayOfWeek: string;
-    startTime: string;
-    endTime: string;
-    room: string;
-}
-export interface Notification {
-    notificationId: bigint;
-    targetRole: string;
-    title: string;
-    message: string;
-    createdAt: string;
-}
-export interface AssignmentSubmission {
-    submissionId: bigint;
-    assignmentId: bigint;
-    studentId: bigint;
-    submittedAt: string;
-    note: string;
+    announcementId: bigint;
 }
 export interface UserProfile {
+    linkedId?: bigint;
     name: string;
     role: string;
-    linkedId?: bigint;
+}
+export interface Student {
+    id: bigint;
+    profileImageId?: string;
+    classSection: string;
+    name: string;
+    email: string;
+    grade: string;
 }
 export enum UserRole {
     admin = "admin",
     user = "user",
     guest = "guest"
 }
-export interface DashboardStats {
-    totalStudents: bigint;
-    totalTeachers: bigint;
-    totalBooks: bigint;
-    totalCourses: bigint;
-    activeBorrows: bigint;
+export enum Variant_exam_meeting_holiday_activity {
+    exam = "exam",
+    meeting = "meeting",
+    holiday = "holiday",
+    activity = "activity"
+}
+export enum Variant_pdf_video_link_document {
+    pdf = "pdf",
+    video = "video",
+    link = "link",
+    document_ = "document"
+}
+export enum Variant_warning_counseling_expulsion_suspension {
+    warning = "warning",
+    counseling = "counseling",
+    expulsion = "expulsion",
+    suspension = "suspension"
 }
 export interface backendInterface {
-    // Auth (from MixinAuthorization)
-    assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
-    getCallerUserRole(): Promise<UserRole>;
-    isCallerAdmin(): Promise<boolean>;
-    // User Profiles
-    getCallerUserProfile(): Promise<UserProfile | null>;
-    getUserProfile(user: Principal): Promise<UserProfile | null>;
-    saveCallerUserProfile(profile: UserProfile): Promise<void>;
-    // Students
-    addStudent(name: string, email: string, grade: string, classSection: string): Promise<bigint>;
-    getStudents(): Promise<Student[]>;
-    getStudent(id: bigint): Promise<Student | null>;
-    updateStudent(id: bigint, name: string, email: string, grade: string, classSection: string): Promise<boolean>;
-    deleteStudent(id: bigint): Promise<boolean>;
-    // Teachers
-    addTeacher(name: string, email: string, subject: string): Promise<bigint>;
-    getTeachers(): Promise<Teacher[]>;
-    getTeacher(id: bigint): Promise<Teacher | null>;
-    updateTeacher(id: bigint, name: string, email: string, subject: string): Promise<boolean>;
-    deleteTeacher(id: bigint): Promise<boolean>;
-    // Books
-    addBook(title: string, author: string, isbn: string, totalCopies: bigint): Promise<bigint>;
-    getBooks(): Promise<Book[]>;
-    deleteBook(id: bigint): Promise<boolean>;
-    borrowBook(studentId: bigint, bookId: bigint, borrowDate: string, returnDate: string): Promise<bigint | null>;
-    returnBook(borrowId: bigint): Promise<boolean>;
-    getBorrowRecords(): Promise<BorrowRecord[]>;
-    getStudentBorrows(studentId: bigint): Promise<BorrowRecord[]>;
-    // Attendance
-    markAttendance(studentId: bigint, classDate: string, status: string): Promise<bigint>;
-    getAttendance(): Promise<AttendanceRecord[]>;
-    getStudentAttendance(studentId: bigint): Promise<AttendanceRecord[]>;
-    // Courses
-    addCourse(title: string, description: string, teacherId: bigint): Promise<bigint>;
-    getCourses(): Promise<Course[]>;
-    deleteCourse(id: bigint): Promise<boolean>;
-    enrollStudentInCourse(studentId: bigint, courseId: bigint): Promise<boolean>;
-    getStudentCourses(studentId: bigint): Promise<Course[]>;
-    getCourseStudents(courseId: bigint): Promise<Student[]>;
-    // Assignments
-    addAssignment(courseId: bigint, title: string, description: string, dueDate: string): Promise<bigint>;
-    getAssignments(): Promise<Assignment[]>;
-    getCourseAssignments(courseId: bigint): Promise<Assignment[]>;
-    // Announcements
     addAnnouncement(courseId: bigint, title: string, content: string, createdAt: string): Promise<bigint>;
-    getAnnouncements(): Promise<Announcement[]>;
-    // Stats
-    getDashboardStats(): Promise<DashboardStats>;
-    // Grades
-    addGrade(studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<bigint>;
-    getGrades(): Promise<Grade[]>;
-    getStudentGrades(studentId: bigint): Promise<Grade[]>;
-    getCourseGrades(courseId: bigint): Promise<Grade[]>;
-    updateGrade(gradeId: bigint, studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<boolean>;
-    deleteGrade(gradeId: bigint): Promise<boolean>;
-    // Exams
+    addAssignment(courseId: bigint, title: string, description: string, dueDate: string): Promise<bigint>;
+    addBook(title: string, author: string, isbn: string, totalCopies: bigint): Promise<bigint>;
+    addCourse(title: string, description: string, teacherId: bigint): Promise<bigint>;
+    addDisciplinaryRecord(studentId: bigint, incidentDate: bigint, incidentType: Variant_warning_counseling_expulsion_suspension, description: string, actionTaken: string, recordedBy: string): Promise<bigint>;
+    addEvent(title: string, description: string, eventDate: bigint, eventType: Variant_exam_meeting_holiday_activity): Promise<bigint>;
     addExam(courseId: bigint, title: string, examDate: string, totalMarks: bigint, venue: string): Promise<bigint>;
-    getExams(): Promise<Exam[]>;
-    getCourseExams(courseId: bigint): Promise<Exam[]>;
-    deleteExam(examId: bigint): Promise<boolean>;
-    // Fees
     addFee(studentId: bigint, amount: number, feeType: string, status: string, dueDate: string): Promise<bigint>;
-    getFees(): Promise<Fee[]>;
-    getStudentFees(studentId: bigint): Promise<Fee[]>;
-    markFeePaid(feeId: bigint, paidDate: string): Promise<boolean>;
-    deleteFee(feeId: bigint): Promise<boolean>;
-    // Timetable
-    addTimetableEntry(courseId: bigint, teacherId: bigint, dayOfWeek: string, startTime: string, endTime: string, room: string): Promise<bigint>;
-    getTimetable(): Promise<TimetableEntry[]>;
-    getCourseTimetable(courseId: bigint): Promise<TimetableEntry[]>;
-    deleteTimetableEntry(entryId: bigint): Promise<boolean>;
-    // Notifications
+    addGrade(studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<bigint>;
     addNotification(targetRole: string, title: string, message: string, createdAt: string): Promise<bigint>;
-    getNotifications(): Promise<Notification[]>;
-    getNotificationsByRole(role: string): Promise<Notification[]>;
-    // Submissions
+    addStudent(name: string, email: string, grade: string, classSection: string): Promise<bigint>;
+    addStudyMaterial(courseId: bigint, title: string, description: string, resourceUrl: string, resourceType: Variant_pdf_video_link_document, uploadedBy: bigint): Promise<bigint>;
+    addTeacher(name: string, email: string, subject: string): Promise<bigint>;
+    addTimetableEntry(courseId: bigint, teacherId: bigint, dayOfWeek: string, startTime: string, endTime: string, room: string): Promise<bigint>;
+    assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
+    borrowBook(studentId: bigint, bookId: bigint, borrowDate: string, returnDate: string): Promise<bigint | null>;
+    deleteBook(id: bigint): Promise<boolean>;
+    deleteCourse(id: bigint): Promise<boolean>;
+    deleteDisciplinaryRecord(id: bigint): Promise<boolean>;
+    deleteEvent(id: bigint): Promise<boolean>;
+    deleteExam(examId: bigint): Promise<boolean>;
+    deleteFee(feeId: bigint): Promise<boolean>;
+    deleteGrade(gradeId: bigint): Promise<boolean>;
+    deleteMessage(id: bigint): Promise<boolean>;
+    deleteStudent(id: bigint): Promise<boolean>;
+    deleteStudyMaterial(id: bigint): Promise<boolean>;
+    deleteTeacher(id: bigint): Promise<boolean>;
+    deleteTimetableEntry(entryId: bigint): Promise<boolean>;
+    enrollStudentInCourse(studentId: bigint, courseId: bigint): Promise<boolean>;
+    getAnnouncements(): Promise<Array<Announcement>>;
+    getAssignmentSubmissions(assignmentId: bigint): Promise<Array<AssignmentSubmission>>;
+    getAssignments(): Promise<Array<Assignment>>;
+    getAttendance(): Promise<Array<AttendanceRecord>>;
+    getBooks(): Promise<Array<Book>>;
+    getBorrowRecords(): Promise<Array<BorrowRecord>>;
+    getCallerUserProfile(): Promise<UserProfile | null>;
+    getCallerUserRole(): Promise<UserRole>;
+    getCourseAssignments(courseId: bigint): Promise<Array<Assignment>>;
+    getCourseExams(courseId: bigint): Promise<Array<Exam>>;
+    getCourseGrades(courseId: bigint): Promise<Array<Grade>>;
+    getCourseStudents(courseId: bigint): Promise<Array<Student>>;
+    getCourseStudyMaterials(courseId: bigint): Promise<Array<StudyMaterial>>;
+    getCourseTimetable(courseId: bigint): Promise<Array<TimetableEntry>>;
+    getCourses(): Promise<Array<Course>>;
+    getDashboardStats(): Promise<{
+        totalStudents: bigint;
+        totalTeachers: bigint;
+        totalBooks: bigint;
+        totalCourses: bigint;
+        activeBorrows: bigint;
+    }>;
+    getDisciplinaryRecords(): Promise<Array<DisciplinaryRecord>>;
+    getEvents(): Promise<Array<SchoolEvent>>;
+    getExams(): Promise<Array<Exam>>;
+    getFees(): Promise<Array<Fee>>;
+    getGrades(): Promise<Array<Grade>>;
+    getMessages(): Promise<Array<Message>>;
+    getMessagesByRole(role: string): Promise<Array<Message>>;
+    getNotifications(): Promise<Array<Notification>>;
+    getNotificationsByRole(role: string): Promise<Array<Notification>>;
+    getSchoolSettings(): Promise<SchoolSettings | null>;
+    getStudent(id: bigint): Promise<Student | null>;
+    getStudentAttendance(studentId: bigint): Promise<Array<AttendanceRecord>>;
+    getStudentBorrows(studentId: bigint): Promise<Array<BorrowRecord>>;
+    getStudentCourses(studentId: bigint): Promise<Array<Course>>;
+    getStudentDisciplinaryRecords(studentId: bigint): Promise<Array<DisciplinaryRecord>>;
+    getStudentFees(studentId: bigint): Promise<Array<Fee>>;
+    getStudentGrades(studentId: bigint): Promise<Array<Grade>>;
+    getStudentSubmissions(studentId: bigint): Promise<Array<AssignmentSubmission>>;
+    getStudents(): Promise<Array<Student>>;
+    getStudyMaterials(): Promise<Array<StudyMaterial>>;
+    getSubmissions(): Promise<Array<AssignmentSubmission>>;
+    getTeacher(id: bigint): Promise<Teacher | null>;
+    getTeachers(): Promise<Array<Teacher>>;
+    getTimetable(): Promise<Array<TimetableEntry>>;
+    getUserProfile(user: Principal): Promise<UserProfile | null>;
+    isCallerAdmin(): Promise<boolean>;
+    markAttendance(studentId: bigint, classDate: string, status: string): Promise<bigint>;
+    markFeePaid(feeId: bigint, paidDate: string): Promise<boolean>;
+    markMessageRead(id: bigint): Promise<boolean>;
+    returnBook(borrowId: bigint): Promise<boolean>;
+    saveCallerUserProfile(profile: UserProfile): Promise<void>;
+    saveSchoolSettings(settings: SchoolSettings): Promise<void>;
+    sendMessage(fromRole: string, toRole: string, subject: string, body: string): Promise<bigint>;
     submitAssignment(assignmentId: bigint, studentId: bigint, submittedAt: string, note: string): Promise<bigint>;
-    getSubmissions(): Promise<AssignmentSubmission[]>;
-    getAssignmentSubmissions(assignmentId: bigint): Promise<AssignmentSubmission[]>;
-    getStudentSubmissions(studentId: bigint): Promise<AssignmentSubmission[]>;
+    updateGrade(gradeId: bigint, studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<boolean>;
+    updateStudent(id: bigint, name: string, email: string, grade: string, classSection: string): Promise<boolean>;
+    updateTeacher(id: bigint, name: string, email: string, subject: string): Promise<boolean>;
 }

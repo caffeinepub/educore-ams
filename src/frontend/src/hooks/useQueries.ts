@@ -145,6 +145,53 @@ export function useSubmissions() {
   });
 }
 
+// ── V3 queries ────────────────────────────────────────────────────────────────
+
+export function useEvents() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["events"],
+    queryFn: async () => actor.getEvents(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useStudyMaterials() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["studyMaterials"],
+    queryFn: async () => actor.getStudyMaterials(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useMessages(role: string) {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["messages", role],
+    queryFn: async () => actor.getMessagesByRole(role),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useDisciplinaryRecords() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["disciplinaryRecords"],
+    queryFn: async () => actor.getDisciplinaryRecords(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useSchoolSettings() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["schoolSettings"],
+    queryFn: async () => actor.getSchoolSettings(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
 // ── Seed ─────────────────────────────────────────────────────────────────────
 
 export function useSeedData() {
@@ -324,8 +371,8 @@ export function useSeedData() {
         await Promise.all([
           actor.addNotification(
             "All",
-            "Welcome to EduCore AMS V2",
-            "Version 2 is now live with grades, exams, fees, and timetable features.",
+            "Welcome to EduCore AMS V3",
+            "Version 3 is live with 12 new features including Calendar, Messaging, Analytics, and more!",
             today,
           ),
           actor.addNotification(
@@ -346,6 +393,82 @@ export function useSeedData() {
           actor.submitAssignment(asgn1, s1, today, "Completed all exercises."),
           actor.submitAssignment(asgn2, s3, today, "Lab report attached."),
         ]);
+        // Events (Calendar)
+        const holiday = new Date();
+        holiday.setDate(holiday.getDate() + 5);
+        const examEvent = new Date();
+        examEvent.setDate(examEvent.getDate() + 10);
+        const meeting = new Date();
+        meeting.setDate(meeting.getDate() + 3);
+        await Promise.all([
+          actor.addEvent(
+            "Spring Break",
+            "School holiday - Spring break week",
+            BigInt(holiday.getTime()) * 1_000_000n,
+            "holiday",
+          ),
+          actor.addEvent(
+            "Midterm Exams",
+            "Week of midterm examinations for all grades",
+            BigInt(examEvent.getTime()) * 1_000_000n,
+            "exam",
+          ),
+          actor.addEvent(
+            "Parent-Teacher Meeting",
+            "Quarterly parent-teacher conference",
+            BigInt(meeting.getTime()) * 1_000_000n,
+            "meeting",
+          ),
+        ]);
+        // Study Materials
+        await Promise.all([
+          actor.addStudyMaterial(
+            mathId,
+            "Algebra Basics PDF",
+            "Introduction to algebraic equations and solving techniques",
+            "https://www.khanacademy.org/math/algebra",
+            "link",
+            t1,
+          ),
+          actor.addStudyMaterial(
+            sciId,
+            "Science Lab Manual",
+            "Complete lab procedures and safety guidelines",
+            "https://www.khanacademy.org/science",
+            "pdf",
+            t2,
+          ),
+        ]);
+        // Messages
+        await Promise.all([
+          actor.sendMessage(
+            "Admin",
+            "Teacher",
+            "Grade Deadline",
+            "Please ensure all grades are submitted by Friday.",
+          ),
+          actor.sendMessage(
+            "Teacher",
+            "Student",
+            "Assignment Reminder",
+            "Don't forget to submit your assignments before the due date.",
+          ),
+        ]);
+        // School Settings
+        const termStart = new Date();
+        termStart.setMonth(0, 15);
+        const termEnd = new Date();
+        termEnd.setMonth(4, 30);
+        await actor.saveSchoolSettings({
+          schoolName: "EduCore Academy",
+          academicYear: new Date().getFullYear().toString(),
+          currentTerm: "Term 1",
+          termStartDate: BigInt(termStart.getTime()) * 1_000_000n,
+          termEndDate: BigInt(termEnd.getTime()) * 1_000_000n,
+          principalName: "Dr. Emily Thompson",
+          address: "123 Education Lane, Knowledge City",
+          phone: "+1 (555) 123-4567",
+        });
         qc.invalidateQueries();
       }
       return true;
@@ -745,5 +868,148 @@ export function useAddNotification() {
       createdAt: string;
     }) => actor.addNotification(p.targetRole, p.title, p.message, p.createdAt),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+  });
+}
+
+// ── V3 mutations ──────────────────────────────────────────────────────────────
+
+export function useAddEvent() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      title: string;
+      description: string;
+      eventDate: bigint;
+      eventType: string;
+    }) => actor.addEvent(p.title, p.description, p.eventDate, p.eventType),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["events"] }),
+  });
+}
+
+export function useDeleteEvent() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.deleteEvent(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["events"] }),
+  });
+}
+
+export function useAddStudyMaterial() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      courseId: bigint;
+      title: string;
+      description: string;
+      resourceUrl: string;
+      resourceType: string;
+      uploadedBy: bigint;
+    }) =>
+      actor.addStudyMaterial(
+        p.courseId,
+        p.title,
+        p.description,
+        p.resourceUrl,
+        p.resourceType,
+        p.uploadedBy,
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["studyMaterials"] }),
+  });
+}
+
+export function useDeleteStudyMaterial() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.deleteStudyMaterial(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["studyMaterials"] }),
+  });
+}
+
+export function useSendMessage() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      fromRole: string;
+      toRole: string;
+      subject: string;
+      body: string;
+    }) => actor.sendMessage(p.fromRole, p.toRole, p.subject, p.body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["messages"] }),
+  });
+}
+
+export function useMarkMessageRead() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.markMessageRead(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["messages"] }),
+  });
+}
+
+export function useDeleteMessage() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.deleteMessage(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["messages"] }),
+  });
+}
+
+export function useAddDisciplinaryRecord() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      studentId: bigint;
+      incidentDate: bigint;
+      incidentType: string;
+      description: string;
+      actionTaken: string;
+      recordedBy: string;
+    }) =>
+      actor.addDisciplinaryRecord(
+        p.studentId,
+        p.incidentDate,
+        p.incidentType,
+        p.description,
+        p.actionTaken,
+        p.recordedBy,
+      ),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["disciplinaryRecords"] }),
+  });
+}
+
+export function useDeleteDisciplinaryRecord() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.deleteDisciplinaryRecord(id),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["disciplinaryRecords"] }),
+  });
+}
+
+export function useSaveSchoolSettings() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      schoolName: string;
+      academicYear: string;
+      currentTerm: string;
+      termStartDate: bigint;
+      termEndDate: bigint;
+      principalName: string;
+      address: string;
+      phone: string;
+    }) => actor.saveSchoolSettings(p),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["schoolSettings"] }),
   });
 }

@@ -1,4 +1,6 @@
 import {
+  Baby,
+  BarChart2,
   Bell,
   BookMarked,
   BookOpen,
@@ -6,12 +8,17 @@ import {
   CalendarCheck,
   ClipboardList,
   CreditCard,
+  FileText,
   GraduationCap,
   LayoutDashboard,
   Library,
   LogOut,
   Megaphone,
+  MessageSquare,
+  Settings,
+  Shield,
   Star,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import type { Role } from "../App";
@@ -24,6 +31,7 @@ interface SidebarProps {
   onClose: () => void;
   onLogout: () => void;
   principal?: string;
+  unreadMessages?: number;
 }
 
 const adminNav = [
@@ -38,7 +46,14 @@ const adminNav = [
   { label: "Exams", page: "Exams", icon: ClipboardList },
   { label: "Fees", page: "Fees", icon: CreditCard },
   { label: "Timetable", page: "Timetable", icon: Calendar },
+  { label: "Calendar", page: "Calendar", icon: Calendar },
+  { label: "Study Materials", page: "StudyMaterials", icon: FileText },
+  { label: "Messages", page: "Messaging", icon: MessageSquare },
+  { label: "Disciplinary", page: "DisciplinaryRecords", icon: Shield },
+  { label: "Report Cards", page: "ReportCard", icon: FileText },
+  { label: "Analytics", page: "Analytics", icon: BarChart2 },
   { label: "Notifications", page: "Notifications", icon: Bell },
+  { label: "Settings", page: "Settings", icon: Settings },
 ];
 
 const teacherNav = [
@@ -47,6 +62,9 @@ const teacherNav = [
   { label: "Grades", page: "TeacherGrades", icon: Star },
   { label: "Exams", page: "TeacherExams", icon: ClipboardList },
   { label: "Library", page: "Library", icon: Library },
+  { label: "Calendar", page: "TeacherCalendar", icon: Calendar },
+  { label: "Study Materials", page: "TeacherMaterials", icon: FileText },
+  { label: "Messages", page: "TeacherMessaging", icon: MessageSquare },
 ];
 
 const studentNav = [
@@ -56,12 +74,23 @@ const studentNav = [
   { label: "My Schedule", page: "StudentSchedule", icon: Calendar },
   { label: "Library", page: "StudentLibrary", icon: BookOpen },
   { label: "Assignments", page: "StudentAssignments", icon: ClipboardList },
+  { label: "Calendar", page: "StudentCalendar", icon: Calendar },
+  { label: "Study Materials", page: "StudentMaterials", icon: FileText },
+  { label: "Messages", page: "StudentMessaging", icon: MessageSquare },
+  { label: "Performance", page: "StudentPerformance", icon: TrendingUp },
+];
+
+const parentNav = [
+  { label: "Dashboard", page: "ParentDashboard", icon: Baby },
+  { label: "Messages", page: "ParentMessaging", icon: MessageSquare },
+  { label: "Calendar", page: "ParentCalendar", icon: Calendar },
 ];
 
 function NavItems({
   items,
   activePage,
   onNavigate,
+  unreadMessages,
 }: {
   items: {
     label: string;
@@ -70,11 +99,13 @@ function NavItems({
   }[];
   activePage: string;
   onNavigate: (page: string) => void;
+  unreadMessages?: number;
 }) {
   return (
     <>
       {items.map(({ label, page, icon: Icon }) => {
         const isActive = activePage === page;
+        const isMessages = page.toLowerCase().includes("messaging");
         return (
           <button
             type="button"
@@ -89,7 +120,12 @@ function NavItems({
             style={isActive ? { backgroundColor: "#2563EB" } : {}}
           >
             <Icon size={16} />
-            {label}
+            <span className="flex-1 text-left">{label}</span>
+            {isMessages && unreadMessages && unreadMessages > 0 ? (
+              <span className="bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                {unreadMessages > 9 ? "9+" : unreadMessages}
+              </span>
+            ) : null}
           </button>
         );
       })}
@@ -105,9 +141,16 @@ export default function Sidebar({
   onClose,
   onLogout,
   principal,
+  unreadMessages,
 }: SidebarProps) {
   const navItems =
-    role === "Admin" ? adminNav : role === "Teacher" ? teacherNav : studentNav;
+    role === "Admin"
+      ? adminNav
+      : role === "Teacher"
+        ? teacherNav
+        : role === "Parent"
+          ? parentNav
+          : studentNav;
 
   const sidebarContent = (
     <aside
@@ -138,6 +181,7 @@ export default function Sidebar({
           items={navItems}
           activePage={activePage}
           onNavigate={onNavigate}
+          unreadMessages={unreadMessages}
         />
       </nav>
 

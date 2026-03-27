@@ -97,6 +97,21 @@ export const Student = IDL.Record({
   'email' : IDL.Text,
   'grade' : IDL.Text,
 });
+export const StudyMaterial = IDL.Record({
+  'id' : IDL.Nat,
+  'title' : IDL.Text,
+  'description' : IDL.Text,
+  'resourceType' : IDL.Variant({
+    'pdf' : IDL.Null,
+    'video' : IDL.Null,
+    'link' : IDL.Null,
+    'document' : IDL.Null,
+  }),
+  'resourceUrl' : IDL.Text,
+  'courseId' : IDL.Nat,
+  'uploadedAt' : IDL.Int,
+  'uploadedBy' : IDL.Nat,
+});
 export const TimetableEntry = IDL.Record({
   'startTime' : IDL.Text,
   'endTime' : IDL.Text,
@@ -112,6 +127,34 @@ export const Course = IDL.Record({
   'teacherId' : IDL.Nat,
   'courseId' : IDL.Nat,
 });
+export const DisciplinaryRecord = IDL.Record({
+  'id' : IDL.Nat,
+  'studentId' : IDL.Nat,
+  'description' : IDL.Text,
+  'recordedAt' : IDL.Int,
+  'recordedBy' : IDL.Text,
+  'actionTaken' : IDL.Text,
+  'incidentDate' : IDL.Int,
+  'incidentType' : IDL.Variant({
+    'warning' : IDL.Null,
+    'counseling' : IDL.Null,
+    'expulsion' : IDL.Null,
+    'suspension' : IDL.Null,
+  }),
+});
+export const SchoolEvent = IDL.Record({
+  'id' : IDL.Nat,
+  'title' : IDL.Text,
+  'createdAt' : IDL.Int,
+  'description' : IDL.Text,
+  'eventDate' : IDL.Int,
+  'eventType' : IDL.Variant({
+    'exam' : IDL.Null,
+    'meeting' : IDL.Null,
+    'holiday' : IDL.Null,
+    'activity' : IDL.Null,
+  }),
+});
 export const Fee = IDL.Record({
   'status' : IDL.Text,
   'studentId' : IDL.Nat,
@@ -121,12 +164,31 @@ export const Fee = IDL.Record({
   'amount' : IDL.Float64,
   'feeId' : IDL.Nat,
 });
+export const Message = IDL.Record({
+  'id' : IDL.Nat,
+  'subject' : IDL.Text,
+  'body' : IDL.Text,
+  'isRead' : IDL.Bool,
+  'sentAt' : IDL.Int,
+  'toRole' : IDL.Text,
+  'fromRole' : IDL.Text,
+});
 export const Notification = IDL.Record({
   'title' : IDL.Text,
   'createdAt' : IDL.Text,
   'message' : IDL.Text,
   'targetRole' : IDL.Text,
   'notificationId' : IDL.Nat,
+});
+export const SchoolSettings = IDL.Record({
+  'termStartDate' : IDL.Int,
+  'termEndDate' : IDL.Int,
+  'academicYear' : IDL.Text,
+  'currentTerm' : IDL.Text,
+  'address' : IDL.Text,
+  'principalName' : IDL.Text,
+  'phone' : IDL.Text,
+  'schoolName' : IDL.Text,
 });
 export const Teacher = IDL.Record({
   'id' : IDL.Nat,
@@ -176,6 +238,38 @@ export const idlService = IDL.Service({
     ),
   'addBook' : IDL.Func([IDL.Text, IDL.Text, IDL.Text, IDL.Nat], [IDL.Nat], []),
   'addCourse' : IDL.Func([IDL.Text, IDL.Text, IDL.Nat], [IDL.Nat], []),
+  'addDisciplinaryRecord' : IDL.Func(
+      [
+        IDL.Nat,
+        IDL.Int,
+        IDL.Variant({
+          'warning' : IDL.Null,
+          'counseling' : IDL.Null,
+          'expulsion' : IDL.Null,
+          'suspension' : IDL.Null,
+        }),
+        IDL.Text,
+        IDL.Text,
+        IDL.Text,
+      ],
+      [IDL.Nat],
+      [],
+    ),
+  'addEvent' : IDL.Func(
+      [
+        IDL.Text,
+        IDL.Text,
+        IDL.Int,
+        IDL.Variant({
+          'exam' : IDL.Null,
+          'meeting' : IDL.Null,
+          'holiday' : IDL.Null,
+          'activity' : IDL.Null,
+        }),
+      ],
+      [IDL.Nat],
+      [],
+    ),
   'addExam' : IDL.Func(
       [IDL.Nat, IDL.Text, IDL.Text, IDL.Nat, IDL.Text],
       [IDL.Nat],
@@ -201,6 +295,23 @@ export const idlService = IDL.Service({
       [IDL.Nat],
       [],
     ),
+  'addStudyMaterial' : IDL.Func(
+      [
+        IDL.Nat,
+        IDL.Text,
+        IDL.Text,
+        IDL.Text,
+        IDL.Variant({
+          'pdf' : IDL.Null,
+          'video' : IDL.Null,
+          'link' : IDL.Null,
+          'document' : IDL.Null,
+        }),
+        IDL.Nat,
+      ],
+      [IDL.Nat],
+      [],
+    ),
   'addTeacher' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [IDL.Nat], []),
   'addTimetableEntry' : IDL.Func(
       [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
@@ -215,10 +326,14 @@ export const idlService = IDL.Service({
     ),
   'deleteBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'deleteCourse' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteDisciplinaryRecord' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteEvent' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'deleteExam' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'deleteFee' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'deleteGrade' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteMessage' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'deleteStudent' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteStudyMaterial' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'deleteTeacher' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'deleteTimetableEntry' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'enrollStudentInCourse' : IDL.Func([IDL.Nat, IDL.Nat], [IDL.Bool], []),
@@ -242,6 +357,11 @@ export const idlService = IDL.Service({
   'getCourseExams' : IDL.Func([IDL.Nat], [IDL.Vec(Exam)], ['query']),
   'getCourseGrades' : IDL.Func([IDL.Nat], [IDL.Vec(Grade)], ['query']),
   'getCourseStudents' : IDL.Func([IDL.Nat], [IDL.Vec(Student)], ['query']),
+  'getCourseStudyMaterials' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Vec(StudyMaterial)],
+      ['query'],
+    ),
   'getCourseTimetable' : IDL.Func(
       [IDL.Nat],
       [IDL.Vec(TimetableEntry)],
@@ -261,15 +381,24 @@ export const idlService = IDL.Service({
       ],
       ['query'],
     ),
+  'getDisciplinaryRecords' : IDL.Func(
+      [],
+      [IDL.Vec(DisciplinaryRecord)],
+      ['query'],
+    ),
+  'getEvents' : IDL.Func([], [IDL.Vec(SchoolEvent)], ['query']),
   'getExams' : IDL.Func([], [IDL.Vec(Exam)], ['query']),
   'getFees' : IDL.Func([], [IDL.Vec(Fee)], ['query']),
   'getGrades' : IDL.Func([], [IDL.Vec(Grade)], ['query']),
+  'getMessages' : IDL.Func([], [IDL.Vec(Message)], ['query']),
+  'getMessagesByRole' : IDL.Func([IDL.Text], [IDL.Vec(Message)], ['query']),
   'getNotifications' : IDL.Func([], [IDL.Vec(Notification)], ['query']),
   'getNotificationsByRole' : IDL.Func(
       [IDL.Text],
       [IDL.Vec(Notification)],
       ['query'],
     ),
+  'getSchoolSettings' : IDL.Func([], [IDL.Opt(SchoolSettings)], ['query']),
   'getStudent' : IDL.Func([IDL.Nat], [IDL.Opt(Student)], ['query']),
   'getStudentAttendance' : IDL.Func(
       [IDL.Nat],
@@ -278,6 +407,11 @@ export const idlService = IDL.Service({
     ),
   'getStudentBorrows' : IDL.Func([IDL.Nat], [IDL.Vec(BorrowRecord)], ['query']),
   'getStudentCourses' : IDL.Func([IDL.Nat], [IDL.Vec(Course)], ['query']),
+  'getStudentDisciplinaryRecords' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Vec(DisciplinaryRecord)],
+      ['query'],
+    ),
   'getStudentFees' : IDL.Func([IDL.Nat], [IDL.Vec(Fee)], ['query']),
   'getStudentGrades' : IDL.Func([IDL.Nat], [IDL.Vec(Grade)], ['query']),
   'getStudentSubmissions' : IDL.Func(
@@ -286,6 +420,7 @@ export const idlService = IDL.Service({
       ['query'],
     ),
   'getStudents' : IDL.Func([], [IDL.Vec(Student)], ['query']),
+  'getStudyMaterials' : IDL.Func([], [IDL.Vec(StudyMaterial)], ['query']),
   'getSubmissions' : IDL.Func([], [IDL.Vec(AssignmentSubmission)], ['query']),
   'getTeacher' : IDL.Func([IDL.Nat], [IDL.Opt(Teacher)], ['query']),
   'getTeachers' : IDL.Func([], [IDL.Vec(Teacher)], ['query']),
@@ -298,8 +433,15 @@ export const idlService = IDL.Service({
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
   'markAttendance' : IDL.Func([IDL.Nat, IDL.Text, IDL.Text], [IDL.Nat], []),
   'markFeePaid' : IDL.Func([IDL.Nat, IDL.Text], [IDL.Bool], []),
+  'markMessageRead' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'returnBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+  'saveSchoolSettings' : IDL.Func([SchoolSettings], [], []),
+  'sendMessage' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
   'submitAssignment' : IDL.Func(
       [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
       [IDL.Nat],
@@ -414,6 +556,21 @@ export const idlFactory = ({ IDL }) => {
     'email' : IDL.Text,
     'grade' : IDL.Text,
   });
+  const StudyMaterial = IDL.Record({
+    'id' : IDL.Nat,
+    'title' : IDL.Text,
+    'description' : IDL.Text,
+    'resourceType' : IDL.Variant({
+      'pdf' : IDL.Null,
+      'video' : IDL.Null,
+      'link' : IDL.Null,
+      'document' : IDL.Null,
+    }),
+    'resourceUrl' : IDL.Text,
+    'courseId' : IDL.Nat,
+    'uploadedAt' : IDL.Int,
+    'uploadedBy' : IDL.Nat,
+  });
   const TimetableEntry = IDL.Record({
     'startTime' : IDL.Text,
     'endTime' : IDL.Text,
@@ -429,6 +586,34 @@ export const idlFactory = ({ IDL }) => {
     'teacherId' : IDL.Nat,
     'courseId' : IDL.Nat,
   });
+  const DisciplinaryRecord = IDL.Record({
+    'id' : IDL.Nat,
+    'studentId' : IDL.Nat,
+    'description' : IDL.Text,
+    'recordedAt' : IDL.Int,
+    'recordedBy' : IDL.Text,
+    'actionTaken' : IDL.Text,
+    'incidentDate' : IDL.Int,
+    'incidentType' : IDL.Variant({
+      'warning' : IDL.Null,
+      'counseling' : IDL.Null,
+      'expulsion' : IDL.Null,
+      'suspension' : IDL.Null,
+    }),
+  });
+  const SchoolEvent = IDL.Record({
+    'id' : IDL.Nat,
+    'title' : IDL.Text,
+    'createdAt' : IDL.Int,
+    'description' : IDL.Text,
+    'eventDate' : IDL.Int,
+    'eventType' : IDL.Variant({
+      'exam' : IDL.Null,
+      'meeting' : IDL.Null,
+      'holiday' : IDL.Null,
+      'activity' : IDL.Null,
+    }),
+  });
   const Fee = IDL.Record({
     'status' : IDL.Text,
     'studentId' : IDL.Nat,
@@ -438,12 +623,31 @@ export const idlFactory = ({ IDL }) => {
     'amount' : IDL.Float64,
     'feeId' : IDL.Nat,
   });
+  const Message = IDL.Record({
+    'id' : IDL.Nat,
+    'subject' : IDL.Text,
+    'body' : IDL.Text,
+    'isRead' : IDL.Bool,
+    'sentAt' : IDL.Int,
+    'toRole' : IDL.Text,
+    'fromRole' : IDL.Text,
+  });
   const Notification = IDL.Record({
     'title' : IDL.Text,
     'createdAt' : IDL.Text,
     'message' : IDL.Text,
     'targetRole' : IDL.Text,
     'notificationId' : IDL.Nat,
+  });
+  const SchoolSettings = IDL.Record({
+    'termStartDate' : IDL.Int,
+    'termEndDate' : IDL.Int,
+    'academicYear' : IDL.Text,
+    'currentTerm' : IDL.Text,
+    'address' : IDL.Text,
+    'principalName' : IDL.Text,
+    'phone' : IDL.Text,
+    'schoolName' : IDL.Text,
   });
   const Teacher = IDL.Record({
     'id' : IDL.Nat,
@@ -497,6 +701,38 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'addCourse' : IDL.Func([IDL.Text, IDL.Text, IDL.Nat], [IDL.Nat], []),
+    'addDisciplinaryRecord' : IDL.Func(
+        [
+          IDL.Nat,
+          IDL.Int,
+          IDL.Variant({
+            'warning' : IDL.Null,
+            'counseling' : IDL.Null,
+            'expulsion' : IDL.Null,
+            'suspension' : IDL.Null,
+          }),
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+        ],
+        [IDL.Nat],
+        [],
+      ),
+    'addEvent' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Int,
+          IDL.Variant({
+            'exam' : IDL.Null,
+            'meeting' : IDL.Null,
+            'holiday' : IDL.Null,
+            'activity' : IDL.Null,
+          }),
+        ],
+        [IDL.Nat],
+        [],
+      ),
     'addExam' : IDL.Func(
         [IDL.Nat, IDL.Text, IDL.Text, IDL.Nat, IDL.Text],
         [IDL.Nat],
@@ -522,6 +758,23 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Nat],
         [],
       ),
+    'addStudyMaterial' : IDL.Func(
+        [
+          IDL.Nat,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Variant({
+            'pdf' : IDL.Null,
+            'video' : IDL.Null,
+            'link' : IDL.Null,
+            'document' : IDL.Null,
+          }),
+          IDL.Nat,
+        ],
+        [IDL.Nat],
+        [],
+      ),
     'addTeacher' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [IDL.Nat], []),
     'addTimetableEntry' : IDL.Func(
         [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
@@ -536,10 +789,14 @@ export const idlFactory = ({ IDL }) => {
       ),
     'deleteBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'deleteCourse' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteDisciplinaryRecord' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteEvent' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'deleteExam' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'deleteFee' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'deleteGrade' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteMessage' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'deleteStudent' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteStudyMaterial' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'deleteTeacher' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'deleteTimetableEntry' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'enrollStudentInCourse' : IDL.Func([IDL.Nat, IDL.Nat], [IDL.Bool], []),
@@ -563,6 +820,11 @@ export const idlFactory = ({ IDL }) => {
     'getCourseExams' : IDL.Func([IDL.Nat], [IDL.Vec(Exam)], ['query']),
     'getCourseGrades' : IDL.Func([IDL.Nat], [IDL.Vec(Grade)], ['query']),
     'getCourseStudents' : IDL.Func([IDL.Nat], [IDL.Vec(Student)], ['query']),
+    'getCourseStudyMaterials' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(StudyMaterial)],
+        ['query'],
+      ),
     'getCourseTimetable' : IDL.Func(
         [IDL.Nat],
         [IDL.Vec(TimetableEntry)],
@@ -582,15 +844,24 @@ export const idlFactory = ({ IDL }) => {
         ],
         ['query'],
       ),
+    'getDisciplinaryRecords' : IDL.Func(
+        [],
+        [IDL.Vec(DisciplinaryRecord)],
+        ['query'],
+      ),
+    'getEvents' : IDL.Func([], [IDL.Vec(SchoolEvent)], ['query']),
     'getExams' : IDL.Func([], [IDL.Vec(Exam)], ['query']),
     'getFees' : IDL.Func([], [IDL.Vec(Fee)], ['query']),
     'getGrades' : IDL.Func([], [IDL.Vec(Grade)], ['query']),
+    'getMessages' : IDL.Func([], [IDL.Vec(Message)], ['query']),
+    'getMessagesByRole' : IDL.Func([IDL.Text], [IDL.Vec(Message)], ['query']),
     'getNotifications' : IDL.Func([], [IDL.Vec(Notification)], ['query']),
     'getNotificationsByRole' : IDL.Func(
         [IDL.Text],
         [IDL.Vec(Notification)],
         ['query'],
       ),
+    'getSchoolSettings' : IDL.Func([], [IDL.Opt(SchoolSettings)], ['query']),
     'getStudent' : IDL.Func([IDL.Nat], [IDL.Opt(Student)], ['query']),
     'getStudentAttendance' : IDL.Func(
         [IDL.Nat],
@@ -603,6 +874,11 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'getStudentCourses' : IDL.Func([IDL.Nat], [IDL.Vec(Course)], ['query']),
+    'getStudentDisciplinaryRecords' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(DisciplinaryRecord)],
+        ['query'],
+      ),
     'getStudentFees' : IDL.Func([IDL.Nat], [IDL.Vec(Fee)], ['query']),
     'getStudentGrades' : IDL.Func([IDL.Nat], [IDL.Vec(Grade)], ['query']),
     'getStudentSubmissions' : IDL.Func(
@@ -611,6 +887,7 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'getStudents' : IDL.Func([], [IDL.Vec(Student)], ['query']),
+    'getStudyMaterials' : IDL.Func([], [IDL.Vec(StudyMaterial)], ['query']),
     'getSubmissions' : IDL.Func([], [IDL.Vec(AssignmentSubmission)], ['query']),
     'getTeacher' : IDL.Func([IDL.Nat], [IDL.Opt(Teacher)], ['query']),
     'getTeachers' : IDL.Func([], [IDL.Vec(Teacher)], ['query']),
@@ -623,8 +900,15 @@ export const idlFactory = ({ IDL }) => {
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
     'markAttendance' : IDL.Func([IDL.Nat, IDL.Text, IDL.Text], [IDL.Nat], []),
     'markFeePaid' : IDL.Func([IDL.Nat, IDL.Text], [IDL.Bool], []),
+    'markMessageRead' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'returnBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+    'saveSchoolSettings' : IDL.Func([SchoolSettings], [], []),
+    'sendMessage' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
     'submitAssignment' : IDL.Func(
         [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
         [IDL.Nat],

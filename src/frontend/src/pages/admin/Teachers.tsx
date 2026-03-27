@@ -29,7 +29,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Download, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -39,6 +46,8 @@ import {
   useUpdateTeacher,
 } from "../../hooks/useQueries";
 import { exportToCSV } from "../../utils/csv";
+import { exportToExcel } from "../../utils/excelExport";
+import { exportToPDF } from "../../utils/pdfExport";
 
 interface TeacherForm {
   name: string;
@@ -96,34 +105,70 @@ export default function Teachers() {
     setDeleteId(null);
   };
 
-  const handleExport = () => {
-    if (!teachers) return;
-    exportToCSV(
-      teachers.map((t) => ({
-        id: String(t.id),
-        name: t.name,
-        email: t.email,
-        subject: t.subject,
-      })),
-      "teachers.csv",
+  const getExportData = () =>
+    (teachers ?? []).map((t) => ({
+      id: String(t.id),
+      name: t.name,
+      email: t.email,
+      subject: t.subject,
+    }));
+
+  const handleExportCSV = () => exportToCSV(getExportData(), "teachers.csv");
+  const handleExportPDF = () =>
+    exportToPDF(
+      "Teachers List",
+      [
+        { header: "ID", key: "id" },
+        { header: "Name", key: "name" },
+        { header: "Email", key: "email" },
+        { header: "Subject", key: "subject" },
+      ],
+      getExportData(),
+      "teachers.pdf",
     );
-  };
+  const handleExportExcel = () =>
+    exportToExcel(
+      [
+        { header: "ID", key: "id" },
+        { header: "Name", key: "name" },
+        { header: "Email", key: "email" },
+        { header: "Subject", key: "subject" },
+      ],
+      getExportData(),
+      "teachers.xls",
+    );
 
   const isPending = addMut.isPending || updateMut.isPending;
 
   return (
     <div className="space-y-4" data-ocid="teachers.page">
       <Card className="rounded-xl border border-border shadow-xs">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-2">
           <CardTitle className="text-base font-semibold">Teachers</CardTitle>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={handleExport}
+              onClick={handleExportCSV}
               data-ocid="teachers.export.button"
             >
-              <Download size={14} className="mr-1" /> Export CSV
+              <Download size={14} className="mr-1" /> CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPDF}
+              data-ocid="teachers.exportpdf.button"
+            >
+              <FileText size={14} className="mr-1" /> PDF
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportExcel}
+              data-ocid="teachers.exportexcel.button"
+            >
+              <FileSpreadsheet size={14} className="mr-1" /> Excel
             </Button>
             <Button
               size="sm"

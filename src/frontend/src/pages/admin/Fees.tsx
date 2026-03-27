@@ -36,7 +36,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CheckCircle, Download, Plus, Trash2 } from "lucide-react";
+import {
+  CheckCircle,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -47,6 +54,8 @@ import {
   useStudents,
 } from "../../hooks/useQueries";
 import { exportToCSV } from "../../utils/csv";
+import { exportToExcel } from "../../utils/excelExport";
+import { exportToPDF } from "../../utils/pdfExport";
 
 const statusBadge: Record<string, string> = {
   paid: "bg-emerald-100 text-emerald-700",
@@ -124,44 +133,57 @@ export default function Fees() {
     toast.success("Fee marked as paid");
   };
 
-  const handleExport = () => {
-    if (!fees) return;
-    exportToCSV(
-      fees.map((f) => ({
-        feeId: String(f.feeId),
-        student:
-          students?.find((s) => s.id === f.studentId)?.name ??
-          String(f.studentId),
-        amount: f.amount,
-        feeType: f.feeType,
-        status: f.status,
-        dueDate: f.dueDate,
-        paidDate: f.paidDate ?? "",
-      })),
-      "fees.csv",
+  const getExportData = () =>
+    (fees ?? []).map((f) => ({
+      feeId: String(f.feeId),
+      student:
+        students?.find((s) => s.id === f.studentId)?.name ??
+        String(f.studentId),
+      amount: f.amount,
+      feeType: f.feeType,
+      status: f.status,
+      dueDate: f.dueDate,
+      paidDate: f.paidDate ?? "",
+    }));
+
+  const handleExportCSV = () => exportToCSV(getExportData(), "fees.csv");
+  const handleExportPDF = () =>
+    exportToPDF(
+      "Fee Records",
+      [
+        { header: "Student", key: "student" },
+        { header: "Amount", key: "amount" },
+        { header: "Type", key: "feeType" },
+        { header: "Status", key: "status" },
+        { header: "Due Date", key: "dueDate" },
+      ],
+      getExportData(),
+      "fees.pdf",
     );
-  };
+  const handleExportExcel = () =>
+    exportToExcel(
+      [
+        { header: "Student", key: "student" },
+        { header: "Amount", key: "amount" },
+        { header: "Type", key: "feeType" },
+        { header: "Status", key: "status" },
+        { header: "Due Date", key: "dueDate" },
+      ],
+      getExportData(),
+      "fees.xls",
+    );
 
   return (
     <div className="space-y-6" data-ocid="fees.page">
-      {/* Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
           {
             label: "Total Collected",
             value: totalPaid,
-            cls: "bg-emerald-50 text-emerald-700",
+            cls: "text-emerald-700",
           },
-          {
-            label: "Pending",
-            value: totalPending,
-            cls: "bg-amber-50 text-amber-700",
-          },
-          {
-            label: "Overdue",
-            value: totalOverdue,
-            cls: "bg-red-50 text-red-700",
-          },
+          { label: "Pending", value: totalPending, cls: "text-amber-700" },
+          { label: "Overdue", value: totalOverdue, cls: "text-red-700" },
         ].map(({ label, value, cls }) => (
           <Card
             key={label}
@@ -169,9 +191,7 @@ export default function Fees() {
           >
             <CardContent className="p-5">
               <p className="text-2xl font-bold">${value.toLocaleString()}</p>
-              <p className={`text-sm font-medium mt-1 ${cls.split(" ")[1]}`}>
-                {label}
-              </p>
+              <p className={`text-sm font-medium mt-1 ${cls}`}>{label}</p>
             </CardContent>
           </Card>
         ))}
@@ -180,14 +200,30 @@ export default function Fees() {
       <Card className="rounded-xl border border-border shadow-xs">
         <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-2">
           <CardTitle className="text-base font-semibold">Fee Records</CardTitle>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={handleExport}
+              onClick={handleExportCSV}
               data-ocid="fees.export.button"
             >
-              <Download size={14} className="mr-1" /> Export CSV
+              <Download size={14} className="mr-1" /> CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPDF}
+              data-ocid="fees.exportpdf.button"
+            >
+              <FileText size={14} className="mr-1" /> PDF
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportExcel}
+              data-ocid="fees.exportexcel.button"
+            >
+              <FileSpreadsheet size={14} className="mr-1" /> Excel
             </Button>
             <Button
               size="sm"

@@ -1,11 +1,15 @@
 import AccessControl "authorization/access-control";
 import MixinAuthorization "authorization/MixinAuthorization";
 import MixinStorage "blob-storage/Mixin";
-import Text "mo:base/Text";
-import Array "mo:base/Array";
-import Nat "mo:base/Nat";
-import Principal "mo:base/Principal";
+import Text "mo:core/Text";
+import Array "mo:core/Array";
+import Nat "mo:core/Nat";
+import Principal "mo:core/Principal";
+import Migration "migration";
+import Runtime "mo:core/Runtime";
+import Time "mo:core/Time";
 
+(with migration = Migration.run)
 actor {
   let accessControlState = AccessControl.initState();
   include MixinAuthorization(accessControlState);
@@ -13,532 +17,1097 @@ actor {
 
   // ---- Types ----
   public type Student = {
-    id: Nat;
-    name: Text;
-    email: Text;
-    grade: Text;
-    classSection: Text;
-    profileImageId: ?Text;
+    id : Nat;
+    name : Text;
+    email : Text;
+    grade : Text;
+    classSection : Text;
+    profileImageId : ?Text;
   };
 
   public type Teacher = {
-    id: Nat;
-    name: Text;
-    email: Text;
-    subject: Text;
-    profileImageId: ?Text;
+    id : Nat;
+    name : Text;
+    email : Text;
+    subject : Text;
+    profileImageId : ?Text;
   };
 
   public type Book = {
-    id: Nat;
-    title: Text;
-    author: Text;
-    isbn: Text;
-    totalCopies: Nat;
-    availableCopies: Nat;
+    id : Nat;
+    title : Text;
+    author : Text;
+    isbn : Text;
+    totalCopies : Nat;
+    availableCopies : Nat;
   };
 
   public type BorrowRecord = {
-    borrowId: Nat;
-    studentId: Nat;
-    bookId: Nat;
-    borrowDate: Text;
-    returnDate: Text;
-    returned: Bool;
+    borrowId : Nat;
+    studentId : Nat;
+    bookId : Nat;
+    borrowDate : Text;
+    returnDate : Text;
+    returned : Bool;
   };
 
   public type AttendanceRecord = {
-    attendanceId: Nat;
-    studentId: Nat;
-    classDate: Text;
-    status: Text;
+    attendanceId : Nat;
+    studentId : Nat;
+    classDate : Text;
+    status : Text;
   };
 
   public type Course = {
-    courseId: Nat;
-    title: Text;
-    description: Text;
-    teacherId: Nat;
+    courseId : Nat;
+    title : Text;
+    description : Text;
+    teacherId : Nat;
   };
 
   public type Assignment = {
-    assignmentId: Nat;
-    courseId: Nat;
-    title: Text;
-    description: Text;
-    dueDate: Text;
+    assignmentId : Nat;
+    courseId : Nat;
+    title : Text;
+    description : Text;
+    dueDate : Text;
   };
 
   public type Announcement = {
-    announcementId: Nat;
-    courseId: Nat;
-    title: Text;
-    content: Text;
-    createdAt: Text;
+    announcementId : Nat;
+    courseId : Nat;
+    title : Text;
+    content : Text;
+    createdAt : Text;
   };
 
   public type Grade = {
-    gradeId: Nat;
-    studentId: Nat;
-    courseId: Nat;
-    score: Float;
-    letterGrade: Text;
-    remarks: Text;
-    gradedAt: Text;
+    gradeId : Nat;
+    studentId : Nat;
+    courseId : Nat;
+    score : Float;
+    letterGrade : Text;
+    remarks : Text;
+    gradedAt : Text;
   };
 
   public type Exam = {
-    examId: Nat;
-    courseId: Nat;
-    title: Text;
-    examDate: Text;
-    totalMarks: Nat;
-    venue: Text;
+    examId : Nat;
+    courseId : Nat;
+    title : Text;
+    examDate : Text;
+    totalMarks : Nat;
+    venue : Text;
   };
 
   public type Fee = {
-    feeId: Nat;
-    studentId: Nat;
-    amount: Float;
-    feeType: Text;
-    status: Text;
-    dueDate: Text;
-    paidDate: ?Text;
+    feeId : Nat;
+    studentId : Nat;
+    amount : Float;
+    feeType : Text;
+    status : Text;
+    dueDate : Text;
+    paidDate : ?Text;
   };
 
   public type TimetableEntry = {
-    entryId: Nat;
-    courseId: Nat;
-    teacherId: Nat;
-    dayOfWeek: Text;
-    startTime: Text;
-    endTime: Text;
-    room: Text;
+    entryId : Nat;
+    courseId : Nat;
+    teacherId : Nat;
+    dayOfWeek : Text;
+    startTime : Text;
+    endTime : Text;
+    room : Text;
   };
 
   public type Notification = {
-    notificationId: Nat;
-    targetRole: Text;
-    title: Text;
-    message: Text;
-    createdAt: Text;
+    notificationId : Nat;
+    targetRole : Text;
+    title : Text;
+    message : Text;
+    createdAt : Text;
   };
 
   public type AssignmentSubmission = {
-    submissionId: Nat;
-    assignmentId: Nat;
-    studentId: Nat;
-    submittedAt: Text;
-    note: Text;
+    submissionId : Nat;
+    assignmentId : Nat;
+    studentId : Nat;
+    submittedAt : Text;
+    note : Text;
   };
 
   public type UserProfile = {
-    name: Text;
-    role: Text;
-    linkedId: ?Nat;
+    name : Text;
+    role : Text;
+    linkedId : ?Nat;
+  };
+
+  public type SchoolEvent = {
+    id : Nat;
+    title : Text;
+    description : Text;
+    eventDate : Int;
+    eventType : { #holiday; #exam; #activity; #meeting };
+    createdAt : Int;
+  };
+
+  public type StudyMaterial = {
+    id : Nat;
+    courseId : Nat;
+    title : Text;
+    description : Text;
+    resourceUrl : Text;
+    resourceType : { #pdf; #video; #link; #document };
+    uploadedBy : Nat;
+    uploadedAt : Int;
+  };
+
+  public type Message = {
+    id : Nat;
+    fromRole : Text;
+    toRole : Text;
+    subject : Text;
+    body : Text;
+    sentAt : Int;
+    isRead : Bool;
+  };
+
+  public type DisciplinaryRecord = {
+    id : Nat;
+    studentId : Nat;
+    incidentDate : Int;
+    incidentType : { #warning; #suspension; #expulsion; #counseling };
+    description : Text;
+    actionTaken : Text;
+    recordedBy : Text;
+    recordedAt : Int;
+  };
+
+  public type SchoolSettings = {
+    schoolName : Text;
+    academicYear : Text;
+    currentTerm : Text;
+    termStartDate : Int;
+    termEndDate : Int;
+    principalName : Text;
+    address : Text;
+    phone : Text;
   };
 
   // ---- State ----
-  var students: [Student] = [];
-  var teachers: [Teacher] = [];
-  var books: [Book] = [];
-  var borrowRecords: [BorrowRecord] = [];
-  var attendanceRecords: [AttendanceRecord] = [];
-  var courses: [Course] = [];
-  var assignments: [Assignment] = [];
-  var announcements: [Announcement] = [];
-  var enrollments: [(Nat, Nat)] = [];
-  var grades: [Grade] = [];
-  var exams: [Exam] = [];
-  var fees: [Fee] = [];
-  var timetable: [TimetableEntry] = [];
-  var notifications: [Notification] = [];
-  var submissions: [AssignmentSubmission] = [];
-  var userProfiles: [(Principal, UserProfile)] = [];
+  var students : [Student] = [];
+  var teachers : [Teacher] = [];
+  var books : [Book] = [];
+  var borrowRecords : [BorrowRecord] = [];
+  var attendanceRecords : [AttendanceRecord] = [];
+  var courses : [Course] = [];
+  var assignments : [Assignment] = [];
+  var announcements : [Announcement] = [];
+  var enrollments : [(Nat, Nat)] = [];
+  var grades : [Grade] = [];
+  var exams : [Exam] = [];
+  var fees : [Fee] = [];
+  var timetable : [TimetableEntry] = [];
+  var notifications : [Notification] = [];
+  var submissions : [AssignmentSubmission] = [];
+  var userProfiles : [(Principal, UserProfile)] = [];
 
-  var nextStudentId: Nat = 1;
-  var nextTeacherId: Nat = 1;
-  var nextBookId: Nat = 1;
-  var nextBorrowId: Nat = 1;
-  var nextAttendanceId: Nat = 1;
-  var nextCourseId: Nat = 1;
-  var nextAssignmentId: Nat = 1;
-  var nextAnnouncementId: Nat = 1;
-  var nextGradeId: Nat = 1;
-  var nextExamId: Nat = 1;
-  var nextFeeId: Nat = 1;
-  var nextTimetableId: Nat = 1;
-  var nextNotificationId: Nat = 1;
-  var nextSubmissionId: Nat = 1;
+  var schoolEvents : [SchoolEvent] = [];
+  var studyMaterials : [StudyMaterial] = [];
+  var messages : [Message] = [];
+  var disciplinaryRecords : [DisciplinaryRecord] = [];
+  var schoolSettings : ?SchoolSettings = null;
+
+  var nextStudentId : Nat = 1;
+  var nextTeacherId : Nat = 1;
+  var nextBookId : Nat = 1;
+  var nextBorrowId : Nat = 1;
+  var nextAttendanceId : Nat = 1;
+  var nextCourseId : Nat = 1;
+  var nextAssignmentId : Nat = 1;
+  var nextAnnouncementId : Nat = 1;
+  var nextGradeId : Nat = 1;
+  var nextExamId : Nat = 1;
+  var nextFeeId : Nat = 1;
+  var nextTimetableId : Nat = 1;
+  var nextNotificationId : Nat = 1;
+  var nextSubmissionId : Nat = 1;
+  var nextEventId : Nat = 1;
+  var nextMaterialId : Nat = 1;
+  var nextMessageId : Nat = 1;
+  var nextDisciplinaryId : Nat = 1;
 
   // ---- User Profiles ----
   public query ({ caller }) func getCallerUserProfile() : async ?UserProfile {
-    let found = Array.find(userProfiles, func(p: (Principal, UserProfile)) : Bool { p.0 == caller });
-    switch (found) { case null { null }; case (?p) { ?p.1 } }
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view profiles");
+    };
+    let found = userProfiles.find(func(p) { p.0 == caller });
+    switch (found) { case (null) { null }; case (?p) { ?p.1 } };
   };
 
-  public query ({ caller }) func getUserProfile(user: Principal) : async ?UserProfile {
-    let found = Array.find(userProfiles, func(p: (Principal, UserProfile)) : Bool { p.0 == user });
-    switch (found) { case null { null }; case (?p) { ?p.1 } }
+  public query ({ caller }) func getUserProfile(user : Principal) : async ?UserProfile {
+    if (caller != user and not AccessControl.isAdmin(accessControlState, caller)) {
+      Runtime.trap("Unauthorized: Can only view your own profile");
+    };
+    let found = userProfiles.find(func(p) { p.0 == user });
+    switch (found) { case (null) { null }; case (?p) { ?p.1 } };
   };
 
-  public shared ({ caller }) func saveCallerUserProfile(profile: UserProfile) : async () {
-    userProfiles := Array.filter(userProfiles, func(p: (Principal, UserProfile)) : Bool { p.0 != caller });
-    userProfiles := Array.append(userProfiles, [(caller, profile)]);
+  public shared ({ caller }) func saveCallerUserProfile(profile : UserProfile) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can save profiles");
+    };
+    userProfiles := userProfiles.filter(func(p) { p.0 != caller }).concat([(caller, profile)]);
   };
 
   // ---- Students ----
-  public func addStudent(name: Text, email: Text, grade: Text, classSection: Text) : async Nat {
+  public shared ({ caller }) func addStudent(name : Text, email : Text, grade : Text, classSection : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add students");
+    };
     let id = nextStudentId;
     nextStudentId += 1;
-    let s: Student = { id; name; email; grade; classSection; profileImageId = null };
-    students := Array.append(students, [s]);
-    id
+    let s : Student = {
+      id;
+      name;
+      email;
+      grade;
+      classSection;
+      profileImageId = null;
+    };
+    students := students.concat([s]);
+    id;
   };
 
-  public query func getStudents() : async [Student] { students };
-
-  public query func getStudent(id: Nat) : async ?Student {
-    Array.find(students, func(s: Student) : Bool { s.id == id })
+  public query ({ caller }) func getStudents() : async [Student] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view students");
+    };
+    students;
   };
 
-  public func updateStudent(id: Nat, name: Text, email: Text, grade: Text, classSection: Text) : async Bool {
-    let found = Array.find(students, func(s: Student) : Bool { s.id == id });
-    students := Array.map(students, func(s: Student) : Student {
-      if (s.id == id) { { id; name; email; grade; classSection; profileImageId = s.profileImageId } } else { s }
-    });
-    found != null
+  public query ({ caller }) func getStudent(id : Nat) : async ?Student {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view students");
+    };
+    students.find(func(s) { s.id == id });
   };
 
-  public func deleteStudent(id: Nat) : async Bool {
+  public shared ({ caller }) func updateStudent(id : Nat, name : Text, email : Text, grade : Text, classSection : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update students");
+    };
+    let found = students.find(func(s) { s.id == id });
+    students := students.map(
+      func(s) {
+        if (s.id == id) {
+          {
+            id;
+            name;
+            email;
+            grade;
+            classSection;
+            profileImageId = s.profileImageId;
+          };
+        } else { s };
+      },
+    );
+    found != null;
+  };
+
+  public shared ({ caller }) func deleteStudent(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete students");
+    };
     let before = students.size();
-    students := Array.filter(students, func(s: Student) : Bool { s.id != id });
-    students.size() < before
+    students := students.filter(func(s) { s.id != id });
+    students.size() < before;
   };
 
   // ---- Teachers ----
-  public func addTeacher(name: Text, email: Text, subject: Text) : async Nat {
+  public shared ({ caller }) func addTeacher(name : Text, email : Text, subject : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add teachers");
+    };
     let id = nextTeacherId;
     nextTeacherId += 1;
-    let t: Teacher = { id; name; email; subject; profileImageId = null };
-    teachers := Array.append(teachers, [t]);
-    id
+    let t : Teacher = {
+      id;
+      name;
+      email;
+      subject;
+      profileImageId = null;
+    };
+    teachers := teachers.concat([t]);
+    id;
   };
 
-  public query func getTeachers() : async [Teacher] { teachers };
-
-  public query func getTeacher(id: Nat) : async ?Teacher {
-    Array.find(teachers, func(t: Teacher) : Bool { t.id == id })
+  public query ({ caller }) func getTeachers() : async [Teacher] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view teachers");
+    };
+    teachers;
   };
 
-  public func updateTeacher(id: Nat, name: Text, email: Text, subject: Text) : async Bool {
-    let found = Array.find(teachers, func(t: Teacher) : Bool { t.id == id });
-    teachers := Array.map(teachers, func(t: Teacher) : Teacher {
-      if (t.id == id) { { id; name; email; subject; profileImageId = t.profileImageId } } else { t }
-    });
-    found != null
+  public query ({ caller }) func getTeacher(id : Nat) : async ?Teacher {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view teachers");
+    };
+    teachers.find(func(t) { t.id == id });
   };
 
-  public func deleteTeacher(id: Nat) : async Bool {
+  public shared ({ caller }) func updateTeacher(id : Nat, name : Text, email : Text, subject : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update teachers");
+    };
+    let found = teachers.find(func(t) { t.id == id });
+    teachers := teachers.map(
+      func(t) {
+        if (t.id == id) {
+          {
+            id;
+            name;
+            email;
+            subject;
+            profileImageId = t.profileImageId;
+          };
+        } else { t };
+      },
+    );
+    found != null;
+  };
+
+  public shared ({ caller }) func deleteTeacher(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete teachers");
+    };
     let before = teachers.size();
-    teachers := Array.filter(teachers, func(t: Teacher) : Bool { t.id != id });
-    teachers.size() < before
+    teachers := teachers.filter(func(t) { t.id != id });
+    teachers.size() < before;
   };
 
   // ---- Books ----
-  public func addBook(title: Text, author: Text, isbn: Text, totalCopies: Nat) : async Nat {
+  public shared ({ caller }) func addBook(title : Text, author : Text, isbn : Text, totalCopies : Nat) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add books");
+    };
     let id = nextBookId;
     nextBookId += 1;
-    let b: Book = { id; title; author; isbn; totalCopies; availableCopies = totalCopies };
-    books := Array.append(books, [b]);
-    id
+    let b : Book = {
+      id;
+      title;
+      author;
+      isbn;
+      totalCopies;
+      availableCopies = totalCopies;
+    };
+    books := books.concat([b]);
+    id;
   };
 
-  public query func getBooks() : async [Book] { books };
+  public query ({ caller }) func getBooks() : async [Book] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view books");
+    };
+    books;
+  };
 
-  public func deleteBook(id: Nat) : async Bool {
+  public shared ({ caller }) func deleteBook(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete books");
+    };
     let before = books.size();
-    books := Array.filter(books, func(b: Book) : Bool { b.id != id });
-    books.size() < before
+    books := books.filter(func(b) { b.id != id });
+    books.size() < before;
   };
 
-  public func borrowBook(studentId: Nat, bookId: Nat, borrowDate: Text, returnDate: Text) : async ?Nat {
-    let book = Array.find(books, func(b: Book) : Bool { b.id == bookId });
+  public shared ({ caller }) func borrowBook(studentId : Nat, bookId : Nat, borrowDate : Text, returnDate : Text) : async ?Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can borrow books");
+    };
+    let book = books.find(func(b) { b.id == bookId });
     switch (book) {
-      case null { null };
+      case (null) { null };
       case (?b) {
         if (b.availableCopies == 0) { null } else {
-          books := Array.map(books, func(bk: Book) : Book {
-            if (bk.id == bookId) { { bk with availableCopies = bk.availableCopies - 1 } } else { bk }
-          });
+          books := books.map(
+            func(bk) {
+              if (bk.id == bookId) {
+                { bk with availableCopies = bk.availableCopies - 1 };
+              } else { bk };
+            },
+          );
           let bid = nextBorrowId;
           nextBorrowId += 1;
-          let rec: BorrowRecord = { borrowId = bid; studentId; bookId; borrowDate; returnDate; returned = false };
-          borrowRecords := Array.append(borrowRecords, [rec]);
-          ?bid
-        }
-      }
-    }
+          let rec : BorrowRecord = {
+            borrowId = bid;
+            studentId;
+            bookId;
+            borrowDate;
+            returnDate;
+            returned = false;
+          };
+          borrowRecords := borrowRecords.concat([rec]);
+          ?bid;
+        };
+      };
+    };
   };
 
-  public func returnBook(borrowId: Nat) : async Bool {
-    let rec = Array.find(borrowRecords, func(r: BorrowRecord) : Bool { r.borrowId == borrowId });
+  public shared ({ caller }) func returnBook(borrowId : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can return books");
+    };
+    let rec = borrowRecords.find(func(r) { r.borrowId == borrowId });
     switch (rec) {
-      case null { false };
+      case (null) { false };
       case (?r) {
         if (r.returned) { false } else {
-          books := Array.map(books, func(b: Book) : Book {
-            if (b.id == r.bookId) { { b with availableCopies = b.availableCopies + 1 } } else { b }
-          });
-          borrowRecords := Array.map(borrowRecords, func(br: BorrowRecord) : BorrowRecord {
-            if (br.borrowId == borrowId) { { br with returned = true } } else { br }
-          });
-          true
-        }
-      }
-    }
+          books := books.map(
+            func(b) {
+              if (b.id == r.bookId) {
+                { b with availableCopies = b.availableCopies + 1 };
+              } else { b };
+            },
+          );
+          borrowRecords := borrowRecords.map(
+            func(br) {
+              if (br.borrowId == borrowId) {
+                { br with returned = true };
+              } else { br };
+            },
+          );
+          true;
+        };
+      };
+    };
   };
 
-  public query func getBorrowRecords() : async [BorrowRecord] { borrowRecords };
+  public query ({ caller }) func getBorrowRecords() : async [BorrowRecord] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view borrow records");
+    };
+    borrowRecords;
+  };
 
-  public query func getStudentBorrows(studentId: Nat) : async [BorrowRecord] {
-    Array.filter(borrowRecords, func(r: BorrowRecord) : Bool { r.studentId == studentId })
+  public query ({ caller }) func getStudentBorrows(studentId : Nat) : async [BorrowRecord] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view borrow records");
+    };
+    borrowRecords.filter(func(r) { r.studentId == studentId });
   };
 
   // ---- Attendance ----
-  public func markAttendance(studentId: Nat, classDate: Text, status: Text) : async Nat {
+  public shared ({ caller }) func markAttendance(studentId : Nat, classDate : Text, status : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can mark attendance");
+    };
     let id = nextAttendanceId;
     nextAttendanceId += 1;
-    let rec: AttendanceRecord = { attendanceId = id; studentId; classDate; status };
-    attendanceRecords := Array.append(attendanceRecords, [rec]);
-    id
+    let rec : AttendanceRecord = { attendanceId = id; studentId; classDate; status };
+    attendanceRecords := attendanceRecords.concat([rec]);
+    id;
   };
 
-  public query func getAttendance() : async [AttendanceRecord] { attendanceRecords };
+  public query ({ caller }) func getAttendance() : async [AttendanceRecord] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view attendance");
+    };
+    attendanceRecords;
+  };
 
-  public query func getStudentAttendance(studentId: Nat) : async [AttendanceRecord] {
-    Array.filter(attendanceRecords, func(r: AttendanceRecord) : Bool { r.studentId == studentId })
+  public query ({ caller }) func getStudentAttendance(studentId : Nat) : async [AttendanceRecord] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view attendance");
+    };
+    attendanceRecords.filter(func(r) { r.studentId == studentId });
   };
 
   // ---- Courses ----
-  public func addCourse(title: Text, description: Text, teacherId: Nat) : async Nat {
+  public shared ({ caller }) func addCourse(title : Text, description : Text, teacherId : Nat) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add courses");
+    };
     let id = nextCourseId;
     nextCourseId += 1;
-    let c: Course = { courseId = id; title; description; teacherId };
-    courses := Array.append(courses, [c]);
-    id
+    let c : Course = { courseId = id; title; description; teacherId };
+    courses := courses.concat([c]);
+    id;
   };
 
-  public query func getCourses() : async [Course] { courses };
+  public query ({ caller }) func getCourses() : async [Course] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view courses");
+    };
+    courses;
+  };
 
-  public func deleteCourse(id: Nat) : async Bool {
+  public shared ({ caller }) func deleteCourse(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete courses");
+    };
     let before = courses.size();
-    courses := Array.filter(courses, func(c: Course) : Bool { c.courseId != id });
-    courses.size() < before
+    courses := courses.filter(func(c) { c.courseId != id });
+    courses.size() < before;
   };
 
   // ---- Assignments ----
-  public func addAssignment(courseId: Nat, title: Text, description: Text, dueDate: Text) : async Nat {
+  public shared ({ caller }) func addAssignment(courseId : Nat, title : Text, description : Text, dueDate : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add assignments");
+    };
     let id = nextAssignmentId;
     nextAssignmentId += 1;
-    let a: Assignment = { assignmentId = id; courseId; title; description; dueDate };
-    assignments := Array.append(assignments, [a]);
-    id
+    let a : Assignment = { assignmentId = id; courseId; title; description; dueDate };
+    assignments := assignments.concat([a]);
+    id;
   };
 
-  public query func getAssignments() : async [Assignment] { assignments };
+  public query ({ caller }) func getAssignments() : async [Assignment] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view assignments");
+    };
+    assignments;
+  };
 
-  public query func getCourseAssignments(courseId: Nat) : async [Assignment] {
-    Array.filter(assignments, func(a: Assignment) : Bool { a.courseId == courseId })
+  public query ({ caller }) func getCourseAssignments(courseId : Nat) : async [Assignment] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view assignments");
+    };
+    assignments.filter(func(a) { a.courseId == courseId });
   };
 
   // ---- Announcements ----
-  public func addAnnouncement(courseId: Nat, title: Text, content: Text, createdAt: Text) : async Nat {
+  public shared ({ caller }) func addAnnouncement(courseId : Nat, title : Text, content : Text, createdAt : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add announcements");
+    };
     let id = nextAnnouncementId;
     nextAnnouncementId += 1;
-    let ann: Announcement = { announcementId = id; courseId; title; content; createdAt };
-    announcements := Array.append(announcements, [ann]);
-    id
+    let ann : Announcement = {
+      announcementId = id;
+      courseId;
+      title;
+      content;
+      createdAt;
+    };
+    announcements := announcements.concat([ann]);
+    id;
   };
 
-  public query func getAnnouncements() : async [Announcement] { announcements };
+  public query ({ caller }) func getAnnouncements() : async [Announcement] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view announcements");
+    };
+    announcements;
+  };
 
   // ---- Enrollments ----
-  public func enrollStudentInCourse(studentId: Nat, courseId: Nat) : async Bool {
-    let exists = Array.find(enrollments, func(e: (Nat, Nat)) : Bool { e.0 == studentId and e.1 == courseId });
+  public shared ({ caller }) func enrollStudentInCourse(studentId : Nat, courseId : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can enroll students");
+    };
+    let exists = enrollments.find(func(e) { e.0 == studentId and e.1 == courseId });
     if (exists != null) { false } else {
-      enrollments := Array.append(enrollments, [(studentId, courseId)]);
-      true
-    }
+      enrollments := enrollments.concat([(studentId, courseId)]);
+      true;
+    };
   };
 
-  public query func getStudentCourses(studentId: Nat) : async [Course] {
-    let courseIds = Array.map(
-      Array.filter(enrollments, func(e: (Nat, Nat)) : Bool { e.0 == studentId }),
-      func(e: (Nat, Nat)) : Nat { e.1 }
+  public query ({ caller }) func getStudentCourses(studentId : Nat) : async [Course] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view enrollments");
+    };
+    let courseIds = enrollments.filter(func(e) { e.0 == studentId }).map(
+      func(e) { e.1 },
     );
-    Array.filter(courses, func(c: Course) : Bool {
-      Array.find(courseIds, func(cid: Nat) : Bool { cid == c.courseId }) != null
-    })
+    courses.filter(
+      func(c) {
+        courseIds.find(func(cid) { cid == c.courseId }) != null;
+      },
+    );
   };
 
-  public query func getCourseStudents(courseId: Nat) : async [Student] {
-    let studentIds = Array.map(
-      Array.filter(enrollments, func(e: (Nat, Nat)) : Bool { e.1 == courseId }),
-      func(e: (Nat, Nat)) : Nat { e.0 }
+  public query ({ caller }) func getCourseStudents(courseId : Nat) : async [Student] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view enrollments");
+    };
+    let studentIds = enrollments.filter(func(e) { e.1 == courseId }).map(
+      func(e) { e.0 },
     );
-    Array.filter(students, func(s: Student) : Bool {
-      Array.find(studentIds, func(sid: Nat) : Bool { sid == s.id }) != null
-    })
+    students.filter(
+      func(s) {
+        studentIds.find(func(sid) { sid == s.id }) != null;
+      },
+    );
   };
 
   // ---- Stats ----
-  public query func getDashboardStats() : async {
-    totalStudents: Nat;
-    totalTeachers: Nat;
-    totalBooks: Nat;
-    totalCourses: Nat;
-    activeBorrows: Nat;
+  public query ({ caller }) func getDashboardStats() : async {
+    totalStudents : Nat;
+    totalTeachers : Nat;
+    totalBooks : Nat;
+    totalCourses : Nat;
+    activeBorrows : Nat;
   } {
-    let activeBorrows = Array.filter(borrowRecords, func(r: BorrowRecord) : Bool { not r.returned }).size();
-    { totalStudents = students.size(); totalTeachers = teachers.size(); totalBooks = books.size(); totalCourses = courses.size(); activeBorrows }
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view dashboard stats");
+    };
+    let activeBorrows = borrowRecords.filter(func(r) { not r.returned }).size();
+    {
+      totalStudents = students.size();
+      totalTeachers = teachers.size();
+      totalBooks = books.size();
+      totalCourses = courses.size();
+      activeBorrows;
+    };
   };
 
   // ---- Grades ----
-  public func addGrade(studentId: Nat, courseId: Nat, score: Float, letterGrade: Text, remarks: Text, gradedAt: Text) : async Nat {
+  public shared ({ caller }) func addGrade(studentId : Nat, courseId : Nat, score : Float, letterGrade : Text, remarks : Text, gradedAt : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add grades");
+    };
     let id = nextGradeId;
     nextGradeId += 1;
-    let g: Grade = { gradeId = id; studentId; courseId; score; letterGrade; remarks; gradedAt };
-    grades := Array.append(grades, [g]);
-    id
+    let g : Grade = {
+      gradeId = id;
+      studentId;
+      courseId;
+      score;
+      letterGrade;
+      remarks;
+      gradedAt;
+    };
+    grades := grades.concat([g]);
+    id;
   };
 
-  public query func getGrades() : async [Grade] { grades };
-
-  public query func getStudentGrades(studentId: Nat) : async [Grade] {
-    Array.filter(grades, func(g: Grade) : Bool { g.studentId == studentId })
+  public query ({ caller }) func getGrades() : async [Grade] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view grades");
+    };
+    grades;
   };
 
-  public query func getCourseGrades(courseId: Nat) : async [Grade] {
-    Array.filter(grades, func(g: Grade) : Bool { g.courseId == courseId })
+  public query ({ caller }) func getStudentGrades(studentId : Nat) : async [Grade] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view grades");
+    };
+    grades.filter(func(g) { g.studentId == studentId });
   };
 
-  public func updateGrade(gradeId: Nat, studentId: Nat, courseId: Nat, score: Float, letterGrade: Text, remarks: Text, gradedAt: Text) : async Bool {
-    let found = Array.find(grades, func(g: Grade) : Bool { g.gradeId == gradeId });
-    grades := Array.map(grades, func(g: Grade) : Grade {
-      if (g.gradeId == gradeId) { { gradeId; studentId; courseId; score; letterGrade; remarks; gradedAt } } else { g }
-    });
-    found != null
+  public query ({ caller }) func getCourseGrades(courseId : Nat) : async [Grade] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view grades");
+    };
+    grades.filter(func(g) { g.courseId == courseId });
   };
 
-  public func deleteGrade(gradeId: Nat) : async Bool {
+  public shared ({ caller }) func updateGrade(gradeId : Nat, studentId : Nat, courseId : Nat, score : Float, letterGrade : Text, remarks : Text, gradedAt : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update grades");
+    };
+    let found = grades.find(func(g) { g.gradeId == gradeId });
+    grades := grades.map(
+      func(g) {
+        if (g.gradeId == gradeId) {
+          {
+            gradeId;
+            studentId;
+            courseId;
+            score;
+            letterGrade;
+            remarks;
+            gradedAt;
+          };
+        } else { g };
+      },
+    );
+    found != null;
+  };
+
+  public shared ({ caller }) func deleteGrade(gradeId : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete grades");
+    };
     let before = grades.size();
-    grades := Array.filter(grades, func(g: Grade) : Bool { g.gradeId != gradeId });
-    grades.size() < before
+    grades := grades.filter(func(g) { g.gradeId != gradeId });
+    grades.size() < before;
   };
 
   // ---- Exams ----
-  public func addExam(courseId: Nat, title: Text, examDate: Text, totalMarks: Nat, venue: Text) : async Nat {
+  public shared ({ caller }) func addExam(courseId : Nat, title : Text, examDate : Text, totalMarks : Nat, venue : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add exams");
+    };
     let id = nextExamId;
     nextExamId += 1;
-    let e: Exam = { examId = id; courseId; title; examDate; totalMarks; venue };
-    exams := Array.append(exams, [e]);
-    id
+    let e : Exam = { examId = id; courseId; title; examDate; totalMarks; venue };
+    exams := exams.concat([e]);
+    id;
   };
 
-  public query func getExams() : async [Exam] { exams };
-
-  public query func getCourseExams(courseId: Nat) : async [Exam] {
-    Array.filter(exams, func(e: Exam) : Bool { e.courseId == courseId })
+  public query ({ caller }) func getExams() : async [Exam] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view exams");
+    };
+    exams;
   };
 
-  public func deleteExam(examId: Nat) : async Bool {
+  public query ({ caller }) func getCourseExams(courseId : Nat) : async [Exam] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view exams");
+    };
+    exams.filter(func(e) { e.courseId == courseId });
+  };
+
+  public shared ({ caller }) func deleteExam(examId : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete exams");
+    };
     let before = exams.size();
-    exams := Array.filter(exams, func(e: Exam) : Bool { e.examId != examId });
-    exams.size() < before
+    exams := exams.filter(func(e) { e.examId != examId });
+    exams.size() < before;
   };
 
   // ---- Fees ----
-  public func addFee(studentId: Nat, amount: Float, feeType: Text, status: Text, dueDate: Text) : async Nat {
+  public shared ({ caller }) func addFee(studentId : Nat, amount : Float, feeType : Text, status : Text, dueDate : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add fees");
+    };
     let id = nextFeeId;
     nextFeeId += 1;
-    let f: Fee = { feeId = id; studentId; amount; feeType; status; dueDate; paidDate = null };
-    fees := Array.append(fees, [f]);
-    id
+    let f : Fee = { feeId = id; studentId; amount; feeType; status; dueDate; paidDate = null };
+    fees := fees.concat([f]);
+    id;
   };
 
-  public query func getFees() : async [Fee] { fees };
-
-  public query func getStudentFees(studentId: Nat) : async [Fee] {
-    Array.filter(fees, func(f: Fee) : Bool { f.studentId == studentId })
+  public query ({ caller }) func getFees() : async [Fee] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view fees");
+    };
+    fees;
   };
 
-  public func markFeePaid(feeId: Nat, paidDate: Text) : async Bool {
-    let found = Array.find(fees, func(f: Fee) : Bool { f.feeId == feeId });
-    fees := Array.map(fees, func(f: Fee) : Fee {
-      if (f.feeId == feeId) { { f with status = "paid"; paidDate = ?paidDate } } else { f }
-    });
-    found != null
+  public query ({ caller }) func getStudentFees(studentId : Nat) : async [Fee] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view fees");
+    };
+    fees.filter(func(f) { f.studentId == studentId });
   };
 
-  public func deleteFee(feeId: Nat) : async Bool {
+  public shared ({ caller }) func markFeePaid(feeId : Nat, paidDate : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can mark fees as paid");
+    };
+    let found = fees.find(func(f) { f.feeId == feeId });
+    fees := fees.map(
+      func(f) {
+        if (f.feeId == feeId) {
+          { f with status = "paid"; paidDate = ?paidDate };
+        } else { f };
+      },
+    );
+    found != null;
+  };
+
+  public shared ({ caller }) func deleteFee(feeId : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete fees");
+    };
     let before = fees.size();
-    fees := Array.filter(fees, func(f: Fee) : Bool { f.feeId != feeId });
-    fees.size() < before
+    fees := fees.filter(func(f) { f.feeId != feeId });
+    fees.size() < before;
   };
 
   // ---- Timetable ----
-  public func addTimetableEntry(courseId: Nat, teacherId: Nat, dayOfWeek: Text, startTime: Text, endTime: Text, room: Text) : async Nat {
+  public shared ({ caller }) func addTimetableEntry(courseId : Nat, teacherId : Nat, dayOfWeek : Text, startTime : Text, endTime : Text, room : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add timetable entries");
+    };
     let id = nextTimetableId;
     nextTimetableId += 1;
-    let entry: TimetableEntry = { entryId = id; courseId; teacherId; dayOfWeek; startTime; endTime; room };
-    timetable := Array.append(timetable, [entry]);
-    id
+    let entry : TimetableEntry = {
+      entryId = id;
+      courseId;
+      teacherId;
+      dayOfWeek;
+      startTime;
+      endTime;
+      room;
+    };
+    timetable := timetable.concat([entry]);
+    id;
   };
 
-  public query func getTimetable() : async [TimetableEntry] { timetable };
-
-  public query func getCourseTimetable(courseId: Nat) : async [TimetableEntry] {
-    Array.filter(timetable, func(t: TimetableEntry) : Bool { t.courseId == courseId })
+  public query ({ caller }) func getTimetable() : async [TimetableEntry] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view timetable");
+    };
+    timetable;
   };
 
-  public func deleteTimetableEntry(entryId: Nat) : async Bool {
+  public query ({ caller }) func getCourseTimetable(courseId : Nat) : async [TimetableEntry] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view timetable");
+    };
+    timetable.filter(func(t) { t.courseId == courseId });
+  };
+
+  public shared ({ caller }) func deleteTimetableEntry(entryId : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete timetable entries");
+    };
     let before = timetable.size();
-    timetable := Array.filter(timetable, func(t: TimetableEntry) : Bool { t.entryId != entryId });
-    timetable.size() < before
+    timetable := timetable.filter(func(t) { t.entryId != entryId });
+    timetable.size() < before;
   };
 
   // ---- Notifications ----
-  public func addNotification(targetRole: Text, title: Text, message: Text, createdAt: Text) : async Nat {
+  public shared ({ caller }) func addNotification(targetRole : Text, title : Text, message : Text, createdAt : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add notifications");
+    };
     let id = nextNotificationId;
     nextNotificationId += 1;
-    let n: Notification = { notificationId = id; targetRole; title; message; createdAt };
-    notifications := Array.append(notifications, [n]);
-    id
+    let n : Notification = { notificationId = id; targetRole; title; message; createdAt };
+    notifications := notifications.concat([n]);
+    id;
   };
 
-  public query func getNotifications() : async [Notification] { notifications };
+  public query ({ caller }) func getNotifications() : async [Notification] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view notifications");
+    };
+    notifications;
+  };
 
-  public query func getNotificationsByRole(role: Text) : async [Notification] {
-    Array.filter(notifications, func(n: Notification) : Bool { n.targetRole == role or n.targetRole == "All" })
+  public query ({ caller }) func getNotificationsByRole(role : Text) : async [Notification] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view notifications");
+    };
+    notifications.filter(func(n) { n.targetRole == role or n.targetRole == "All" });
   };
 
   // ---- Assignment Submissions ----
-  public func submitAssignment(assignmentId: Nat, studentId: Nat, submittedAt: Text, note: Text) : async Nat {
+  public shared ({ caller }) func submitAssignment(assignmentId : Nat, studentId : Nat, submittedAt : Text, note : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can submit assignments");
+    };
     let id = nextSubmissionId;
     nextSubmissionId += 1;
-    let sub: AssignmentSubmission = { submissionId = id; assignmentId; studentId; submittedAt; note };
-    submissions := Array.append(submissions, [sub]);
-    id
+    let sub : AssignmentSubmission = {
+      submissionId = id;
+      assignmentId;
+      studentId;
+      submittedAt;
+      note;
+    };
+    submissions := submissions.concat([sub]);
+    id;
   };
 
-  public query func getSubmissions() : async [AssignmentSubmission] { submissions };
-
-  public query func getAssignmentSubmissions(assignmentId: Nat) : async [AssignmentSubmission] {
-    Array.filter(submissions, func(s: AssignmentSubmission) : Bool { s.assignmentId == assignmentId })
+  public query ({ caller }) func getSubmissions() : async [AssignmentSubmission] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view submissions");
+    };
+    submissions;
   };
 
-  public query func getStudentSubmissions(studentId: Nat) : async [AssignmentSubmission] {
-    Array.filter(submissions, func(s: AssignmentSubmission) : Bool { s.studentId == studentId })
+  public query ({ caller }) func getAssignmentSubmissions(assignmentId : Nat) : async [AssignmentSubmission] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view submissions");
+    };
+    submissions.filter(func(s) { s.assignmentId == assignmentId });
+  };
+
+  public query ({ caller }) func getStudentSubmissions(studentId : Nat) : async [AssignmentSubmission] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view submissions");
+    };
+    submissions.filter(func(s) { s.studentId == studentId });
+  };
+
+  // ---- School Events ----
+  public shared ({ caller }) func addEvent(title : Text, description : Text, eventDate : Int, eventType : { #holiday; #exam; #activity; #meeting }) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add events");
+    };
+    let id = nextEventId;
+    nextEventId += 1;
+    let event : SchoolEvent = { id; title; description; eventDate; eventType; createdAt = Time.now() };
+    schoolEvents := schoolEvents.concat([event]);
+    id;
+  };
+
+  public query ({ caller }) func getEvents() : async [SchoolEvent] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view events");
+    };
+    schoolEvents;
+  };
+
+  public shared ({ caller }) func deleteEvent(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete events");
+    };
+    let before = schoolEvents.size();
+    schoolEvents := schoolEvents.filter(func(e) { e.id != id });
+    schoolEvents.size() < before;
+  };
+
+  // ---- Study Materials ----
+  public shared ({ caller }) func addStudyMaterial(courseId : Nat, title : Text, description : Text, resourceUrl : Text, resourceType : { #pdf; #video; #link; #document }, uploadedBy : Nat) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add study materials");
+    };
+    let id = nextMaterialId;
+    nextMaterialId += 1;
+    let material : StudyMaterial = {
+      id;
+      courseId;
+      title;
+      description;
+      resourceUrl;
+      resourceType;
+      uploadedBy;
+      uploadedAt = Time.now();
+    };
+    studyMaterials := studyMaterials.concat([material]);
+    id;
+  };
+
+  public query ({ caller }) func getStudyMaterials() : async [StudyMaterial] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view study materials");
+    };
+    studyMaterials;
+  };
+
+  public query ({ caller }) func getCourseStudyMaterials(courseId : Nat) : async [StudyMaterial] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view study materials");
+    };
+    studyMaterials.filter(func(m) { m.courseId == courseId });
+  };
+
+  public shared ({ caller }) func deleteStudyMaterial(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete study materials");
+    };
+    let before = studyMaterials.size();
+    studyMaterials := studyMaterials.filter(func(m) { m.id != id });
+    studyMaterials.size() < before;
+  };
+
+  // ---- Messages ----
+  public shared ({ caller }) func sendMessage(fromRole : Text, toRole : Text, subject : Text, body : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can send messages");
+    };
+    let id = nextMessageId;
+    nextMessageId += 1;
+    let message : Message = { id; fromRole; toRole; subject; body; sentAt = Time.now(); isRead = false };
+    messages := messages.concat([message]);
+    id;
+  };
+
+  public query ({ caller }) func getMessages() : async [Message] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view messages");
+    };
+    messages;
+  };
+
+  public query ({ caller }) func getMessagesByRole(role : Text) : async [Message] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view messages");
+    };
+    messages.filter(func(m) { m.toRole == role });
+  };
+
+  public shared ({ caller }) func markMessageRead(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can mark messages as read");
+    };
+    let found = messages.find(func(m) { m.id == id });
+    messages := messages.map(
+      func(m) {
+        if (m.id == id) {
+          { m with isRead = true };
+        } else { m };
+      },
+    );
+    found != null;
+  };
+
+  public shared ({ caller }) func deleteMessage(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can delete messages");
+    };
+    let before = messages.size();
+    messages := messages.filter(func(m) { m.id != id });
+    messages.size() < before;
+  };
+
+  // ---- Disciplinary Records ----
+  public shared ({ caller }) func addDisciplinaryRecord(studentId : Nat, incidentDate : Int, incidentType : { #warning; #suspension; #expulsion; #counseling }, description : Text, actionTaken : Text, recordedBy : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add disciplinary records");
+    };
+    let id = nextDisciplinaryId;
+    nextDisciplinaryId += 1;
+    let record : DisciplinaryRecord = {
+      id;
+      studentId;
+      incidentDate;
+      incidentType;
+      description;
+      actionTaken;
+      recordedBy;
+      recordedAt = Time.now();
+    };
+    disciplinaryRecords := disciplinaryRecords.concat([record]);
+    id;
+  };
+
+  public query ({ caller }) func getDisciplinaryRecords() : async [DisciplinaryRecord] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can view disciplinary records");
+    };
+    disciplinaryRecords;
+  };
+
+  public query ({ caller }) func getStudentDisciplinaryRecords(studentId : Nat) : async [DisciplinaryRecord] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can view disciplinary records");
+    };
+    disciplinaryRecords.filter(func(r) { r.studentId == studentId });
+  };
+
+  public shared ({ caller }) func deleteDisciplinaryRecord(id : Nat) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete disciplinary records");
+    };
+    let before = disciplinaryRecords.size();
+    disciplinaryRecords := disciplinaryRecords.filter(func(r) { r.id != id });
+    disciplinaryRecords.size() < before;
+  };
+
+  // ---- School Settings ----
+  public shared ({ caller }) func saveSchoolSettings(settings : SchoolSettings) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can save school settings");
+    };
+    schoolSettings := ?settings;
+  };
+
+  public query ({ caller }) func getSchoolSettings() : async ?SchoolSettings {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view school settings");
+    };
+    schoolSettings;
   };
 };

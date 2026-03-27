@@ -27,12 +27,14 @@ const roleColors: Record<Role, string> = {
   Admin: "bg-blue-100 text-blue-700",
   Teacher: "bg-emerald-100 text-emerald-700",
   Student: "bg-purple-100 text-purple-700",
+  Parent: "bg-rose-100 text-rose-700",
 };
 
 const roleInitials: Record<Role, string> = {
   Admin: "AD",
   Teacher: "TC",
   Student: "ST",
+  Parent: "PR",
 };
 
 export default function TopBar({
@@ -137,6 +139,7 @@ export default function TopBar({
             <SelectItem value="Admin">Admin</SelectItem>
             <SelectItem value="Teacher">Teacher</SelectItem>
             <SelectItem value="Student">Student</SelectItem>
+            <SelectItem value="Parent">Parent</SelectItem>
           </SelectContent>
         </Select>
 

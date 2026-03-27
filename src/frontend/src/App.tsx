@@ -5,22 +5,31 @@ import TopBar from "./components/TopBar";
 import { useInternetIdentity } from "./hooks/useInternetIdentity";
 import { useSeedData } from "./hooks/useQueries";
 import LoginPage from "./pages/LoginPage";
+import Messaging from "./pages/Messaging";
+import Analytics from "./pages/admin/Analytics";
 import Attendance from "./pages/admin/Attendance";
+import CalendarPage from "./pages/admin/Calendar";
 import Courses from "./pages/admin/Courses";
 import AdminDashboard from "./pages/admin/Dashboard";
+import DisciplinaryRecords from "./pages/admin/DisciplinaryRecords";
 import Exams from "./pages/admin/Exams";
 import Fees from "./pages/admin/Fees";
 import Grades from "./pages/admin/Grades";
 import LMS from "./pages/admin/LMS";
 import Library from "./pages/admin/Library";
 import Notifications from "./pages/admin/Notifications";
+import ReportCard from "./pages/admin/ReportCard";
+import Settings from "./pages/admin/Settings";
 import Students from "./pages/admin/Students";
+import StudyMaterials from "./pages/admin/StudyMaterials";
 import Teachers from "./pages/admin/Teachers";
 import Timetable from "./pages/admin/Timetable";
+import ParentDashboard from "./pages/parent/ParentDashboard";
+import PerformanceTracker from "./pages/student/PerformanceTracker";
 import StudentDashboard from "./pages/student/StudentDashboard";
 import TeacherDashboard from "./pages/teacher/TeacherDashboard";
 
-export type Role = "Admin" | "Teacher" | "Student";
+export type Role = "Admin" | "Teacher" | "Student" | "Parent";
 
 const pageTitles: Record<string, string> = {
   Dashboard: "Dashboard",
@@ -35,21 +44,39 @@ const pageTitles: Record<string, string> = {
   Fees: "Fee Management",
   Timetable: "Timetable",
   Notifications: "Notifications",
+  Calendar: "School Calendar",
+  StudyMaterials: "Study Materials",
+  Messaging: "Messages",
+  DisciplinaryRecords: "Disciplinary Records",
+  ReportCard: "Report Cards",
+  Analytics: "Analytics Dashboard",
+  Settings: "School Settings",
   TeacherDashboard: "Teacher Dashboard",
   TeacherTimetable: "My Timetable",
   TeacherGrades: "Grade Entry",
   TeacherExams: "Exams",
+  TeacherCalendar: "School Calendar",
+  TeacherMaterials: "Study Materials",
+  TeacherMessaging: "Messages",
   StudentDashboard: "Student Dashboard",
   StudentGrades: "My Grades",
   StudentSchedule: "My Schedule",
   StudentLibrary: "Library",
   StudentAssignments: "Assignments",
   StudentCourses: "My Courses",
+  StudentCalendar: "School Calendar",
+  StudentMaterials: "Study Materials",
+  StudentMessaging: "Messages",
+  StudentPerformance: "Performance Tracker",
+  ParentDashboard: "Parent Portal",
+  ParentMessaging: "Messages",
+  ParentCalendar: "School Calendar",
 };
 
 function defaultPage(role: Role): string {
   if (role === "Teacher") return "TeacherDashboard";
   if (role === "Student") return "StudentDashboard";
+  if (role === "Parent") return "ParentDashboard";
   return "Dashboard";
 }
 
@@ -126,6 +153,28 @@ export default function App() {
         return <Timetable />;
       case "Notifications":
         return <Notifications />;
+      case "Calendar":
+      case "TeacherCalendar":
+      case "StudentCalendar":
+      case "ParentCalendar":
+        return <CalendarPage role={role} />;
+      case "StudyMaterials":
+      case "TeacherMaterials":
+      case "StudentMaterials":
+        return <StudyMaterials role={role} />;
+      case "Messaging":
+      case "TeacherMessaging":
+      case "StudentMessaging":
+      case "ParentMessaging":
+        return <Messaging role={role} />;
+      case "DisciplinaryRecords":
+        return <DisciplinaryRecords />;
+      case "ReportCard":
+        return <ReportCard />;
+      case "Analytics":
+        return <Analytics />;
+      case "Settings":
+        return <Settings />;
       case "TeacherDashboard":
         return <TeacherDashboard defaultTab="overview" />;
       case "StudentDashboard":
@@ -136,6 +185,10 @@ export default function App() {
         return <StudentDashboard defaultTab="assignments" />;
       case "StudentCourses":
         return <StudentDashboard defaultTab="courses" />;
+      case "StudentPerformance":
+        return <PerformanceTracker role={role} />;
+      case "ParentDashboard":
+        return <ParentDashboard />;
       default:
         return <AdminDashboard />;
     }

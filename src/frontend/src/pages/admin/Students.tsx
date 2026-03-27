@@ -29,7 +29,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Download, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -39,6 +46,8 @@ import {
   useUpdateStudent,
 } from "../../hooks/useQueries";
 import { exportToCSV } from "../../utils/csv";
+import { exportToExcel } from "../../utils/excelExport";
+import { exportToPDF } from "../../utils/pdfExport";
 
 interface StudentForm {
   name: string;
@@ -110,17 +119,45 @@ export default function Students() {
     setDeleteId(null);
   };
 
-  const handleExport = () => {
-    if (!students) return;
-    exportToCSV(
-      students.map((s) => ({
-        id: String(s.id),
-        name: s.name,
-        email: s.email,
-        grade: s.grade,
-        class: s.classSection,
-      })),
-      "students.csv",
+  const getExportData = () =>
+    (students ?? []).map((s) => ({
+      id: String(s.id),
+      name: s.name,
+      email: s.email,
+      grade: s.grade,
+      class: s.classSection,
+    }));
+
+  const handleExportCSV = () => {
+    exportToCSV(getExportData(), "students.csv");
+  };
+
+  const handleExportPDF = () => {
+    exportToPDF(
+      "Students List",
+      [
+        { header: "ID", key: "id" },
+        { header: "Name", key: "name" },
+        { header: "Email", key: "email" },
+        { header: "Grade", key: "grade" },
+        { header: "Class", key: "class" },
+      ],
+      getExportData(),
+      "students.pdf",
+    );
+  };
+
+  const handleExportExcel = () => {
+    exportToExcel(
+      [
+        { header: "ID", key: "id" },
+        { header: "Name", key: "name" },
+        { header: "Email", key: "email" },
+        { header: "Grade", key: "grade" },
+        { header: "Class", key: "class" },
+      ],
+      getExportData(),
+      "students.xls",
     );
   };
 
@@ -129,16 +166,32 @@ export default function Students() {
   return (
     <div className="space-y-4" data-ocid="students.page">
       <Card className="rounded-xl border border-border shadow-xs">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-2">
           <CardTitle className="text-base font-semibold">Students</CardTitle>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={handleExport}
+              onClick={handleExportCSV}
               data-ocid="students.export.button"
             >
-              <Download size={14} className="mr-1" /> Export CSV
+              <Download size={14} className="mr-1" /> CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPDF}
+              data-ocid="students.exportpdf.button"
+            >
+              <FileText size={14} className="mr-1" /> PDF
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportExcel}
+              data-ocid="students.exportexcel.button"
+            >
+              <FileSpreadsheet size={14} className="mr-1" /> Excel
             </Button>
             <Button
               size="sm"
@@ -222,7 +275,6 @@ export default function Students() {
         </CardContent>
       </Card>
 
-      {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent data-ocid="students.dialog">
           <DialogHeader>
@@ -298,7 +350,6 @@ export default function Students() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirm */}
       <AlertDialog
         open={deleteId !== null}
         onOpenChange={() => setDeleteId(null)}

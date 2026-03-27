@@ -59,6 +59,19 @@ export interface Course {
   'teacherId' : bigint,
   'courseId' : bigint,
 }
+export interface DisciplinaryRecord {
+  'id' : bigint,
+  'studentId' : bigint,
+  'description' : string,
+  'recordedAt' : bigint,
+  'recordedBy' : string,
+  'actionTaken' : string,
+  'incidentDate' : bigint,
+  'incidentType' : { 'warning' : null } |
+    { 'counseling' : null } |
+    { 'expulsion' : null } |
+    { 'suspension' : null },
+}
 export interface Exam {
   'totalMarks' : bigint,
   'title' : string,
@@ -85,12 +98,42 @@ export interface Grade {
   'letterGrade' : string,
   'remarks' : string,
 }
+export interface Message {
+  'id' : bigint,
+  'subject' : string,
+  'body' : string,
+  'isRead' : boolean,
+  'sentAt' : bigint,
+  'toRole' : string,
+  'fromRole' : string,
+}
 export interface Notification {
   'title' : string,
   'createdAt' : string,
   'message' : string,
   'targetRole' : string,
   'notificationId' : bigint,
+}
+export interface SchoolEvent {
+  'id' : bigint,
+  'title' : string,
+  'createdAt' : bigint,
+  'description' : string,
+  'eventDate' : bigint,
+  'eventType' : { 'exam' : null } |
+    { 'meeting' : null } |
+    { 'holiday' : null } |
+    { 'activity' : null },
+}
+export interface SchoolSettings {
+  'termStartDate' : bigint,
+  'termEndDate' : bigint,
+  'academicYear' : string,
+  'currentTerm' : string,
+  'address' : string,
+  'principalName' : string,
+  'phone' : string,
+  'schoolName' : string,
 }
 export interface Student {
   'id' : bigint,
@@ -99,6 +142,19 @@ export interface Student {
   'name' : string,
   'email' : string,
   'grade' : string,
+}
+export interface StudyMaterial {
+  'id' : bigint,
+  'title' : string,
+  'description' : string,
+  'resourceType' : { 'pdf' : null } |
+    { 'video' : null } |
+    { 'link' : null } |
+    { 'document' : null },
+  'resourceUrl' : string,
+  'courseId' : bigint,
+  'uploadedAt' : bigint,
+  'uploadedBy' : bigint,
 }
 export interface Teacher {
   'id' : bigint,
@@ -156,6 +212,32 @@ export interface _SERVICE {
   'addAssignment' : ActorMethod<[bigint, string, string, string], bigint>,
   'addBook' : ActorMethod<[string, string, string, bigint], bigint>,
   'addCourse' : ActorMethod<[string, string, bigint], bigint>,
+  'addDisciplinaryRecord' : ActorMethod<
+    [
+      bigint,
+      bigint,
+      { 'warning' : null } |
+        { 'counseling' : null } |
+        { 'expulsion' : null } |
+        { 'suspension' : null },
+      string,
+      string,
+      string,
+    ],
+    bigint
+  >,
+  'addEvent' : ActorMethod<
+    [
+      string,
+      string,
+      bigint,
+      { 'exam' : null } |
+        { 'meeting' : null } |
+        { 'holiday' : null } |
+        { 'activity' : null },
+    ],
+    bigint
+  >,
   'addExam' : ActorMethod<[bigint, string, string, bigint, string], bigint>,
   'addFee' : ActorMethod<[bigint, number, string, string, string], bigint>,
   'addGrade' : ActorMethod<
@@ -164,6 +246,20 @@ export interface _SERVICE {
   >,
   'addNotification' : ActorMethod<[string, string, string, string], bigint>,
   'addStudent' : ActorMethod<[string, string, string, string], bigint>,
+  'addStudyMaterial' : ActorMethod<
+    [
+      bigint,
+      string,
+      string,
+      string,
+      { 'pdf' : null } |
+        { 'video' : null } |
+        { 'link' : null } |
+        { 'document' : null },
+      bigint,
+    ],
+    bigint
+  >,
   'addTeacher' : ActorMethod<[string, string, string], bigint>,
   'addTimetableEntry' : ActorMethod<
     [bigint, bigint, string, string, string, string],
@@ -173,10 +269,14 @@ export interface _SERVICE {
   'borrowBook' : ActorMethod<[bigint, bigint, string, string], [] | [bigint]>,
   'deleteBook' : ActorMethod<[bigint], boolean>,
   'deleteCourse' : ActorMethod<[bigint], boolean>,
+  'deleteDisciplinaryRecord' : ActorMethod<[bigint], boolean>,
+  'deleteEvent' : ActorMethod<[bigint], boolean>,
   'deleteExam' : ActorMethod<[bigint], boolean>,
   'deleteFee' : ActorMethod<[bigint], boolean>,
   'deleteGrade' : ActorMethod<[bigint], boolean>,
+  'deleteMessage' : ActorMethod<[bigint], boolean>,
   'deleteStudent' : ActorMethod<[bigint], boolean>,
+  'deleteStudyMaterial' : ActorMethod<[bigint], boolean>,
   'deleteTeacher' : ActorMethod<[bigint], boolean>,
   'deleteTimetableEntry' : ActorMethod<[bigint], boolean>,
   'enrollStudentInCourse' : ActorMethod<[bigint, bigint], boolean>,
@@ -195,6 +295,7 @@ export interface _SERVICE {
   'getCourseExams' : ActorMethod<[bigint], Array<Exam>>,
   'getCourseGrades' : ActorMethod<[bigint], Array<Grade>>,
   'getCourseStudents' : ActorMethod<[bigint], Array<Student>>,
+  'getCourseStudyMaterials' : ActorMethod<[bigint], Array<StudyMaterial>>,
   'getCourseTimetable' : ActorMethod<[bigint], Array<TimetableEntry>>,
   'getCourses' : ActorMethod<[], Array<Course>>,
   'getDashboardStats' : ActorMethod<
@@ -207,19 +308,29 @@ export interface _SERVICE {
       'activeBorrows' : bigint,
     }
   >,
+  'getDisciplinaryRecords' : ActorMethod<[], Array<DisciplinaryRecord>>,
+  'getEvents' : ActorMethod<[], Array<SchoolEvent>>,
   'getExams' : ActorMethod<[], Array<Exam>>,
   'getFees' : ActorMethod<[], Array<Fee>>,
   'getGrades' : ActorMethod<[], Array<Grade>>,
+  'getMessages' : ActorMethod<[], Array<Message>>,
+  'getMessagesByRole' : ActorMethod<[string], Array<Message>>,
   'getNotifications' : ActorMethod<[], Array<Notification>>,
   'getNotificationsByRole' : ActorMethod<[string], Array<Notification>>,
+  'getSchoolSettings' : ActorMethod<[], [] | [SchoolSettings]>,
   'getStudent' : ActorMethod<[bigint], [] | [Student]>,
   'getStudentAttendance' : ActorMethod<[bigint], Array<AttendanceRecord>>,
   'getStudentBorrows' : ActorMethod<[bigint], Array<BorrowRecord>>,
   'getStudentCourses' : ActorMethod<[bigint], Array<Course>>,
+  'getStudentDisciplinaryRecords' : ActorMethod<
+    [bigint],
+    Array<DisciplinaryRecord>
+  >,
   'getStudentFees' : ActorMethod<[bigint], Array<Fee>>,
   'getStudentGrades' : ActorMethod<[bigint], Array<Grade>>,
   'getStudentSubmissions' : ActorMethod<[bigint], Array<AssignmentSubmission>>,
   'getStudents' : ActorMethod<[], Array<Student>>,
+  'getStudyMaterials' : ActorMethod<[], Array<StudyMaterial>>,
   'getSubmissions' : ActorMethod<[], Array<AssignmentSubmission>>,
   'getTeacher' : ActorMethod<[bigint], [] | [Teacher]>,
   'getTeachers' : ActorMethod<[], Array<Teacher>>,
@@ -228,8 +339,11 @@ export interface _SERVICE {
   'isCallerAdmin' : ActorMethod<[], boolean>,
   'markAttendance' : ActorMethod<[bigint, string, string], bigint>,
   'markFeePaid' : ActorMethod<[bigint, string], boolean>,
+  'markMessageRead' : ActorMethod<[bigint], boolean>,
   'returnBook' : ActorMethod<[bigint], boolean>,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'saveSchoolSettings' : ActorMethod<[SchoolSettings], undefined>,
+  'sendMessage' : ActorMethod<[string, string, string, string], bigint>,
   'submitAssignment' : ActorMethod<[bigint, bigint, string, string], bigint>,
   'updateGrade' : ActorMethod<
     [bigint, bigint, bigint, number, string, string, string],

@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet, FileText } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -28,6 +28,8 @@ import {
   useStudents,
 } from "../../hooks/useQueries";
 import { exportToCSV } from "../../utils/csv";
+import { exportToExcel } from "../../utils/excelExport";
+import { exportToPDF } from "../../utils/pdfExport";
 
 const statusColors: Record<string, string> = {
   Present: "bg-emerald-100 text-emerald-700 hover:bg-emerald-100",
@@ -60,19 +62,37 @@ export default function Attendance() {
     setForm({ studentId: "", classDate: "", status: "Present" });
   };
 
-  const handleExport = () => {
-    if (!records) return;
-    exportToCSV(
-      records.map((r) => ({
-        id: String(r.attendanceId),
-        studentId: String(r.studentId),
-        student: students?.find((s) => s.id === r.studentId)?.name ?? "",
-        date: r.classDate,
-        status: r.status,
-      })),
-      "attendance.csv",
+  const getExportData = () =>
+    (records ?? []).map((r) => ({
+      id: String(r.attendanceId),
+      studentId: String(r.studentId),
+      student: students?.find((s) => s.id === r.studentId)?.name ?? "",
+      date: r.classDate,
+      status: r.status,
+    }));
+
+  const handleExportCSV = () => exportToCSV(getExportData(), "attendance.csv");
+  const handleExportPDF = () =>
+    exportToPDF(
+      "Attendance Records",
+      [
+        { header: "Student", key: "student" },
+        { header: "Date", key: "date" },
+        { header: "Status", key: "status" },
+      ],
+      getExportData(),
+      "attendance.pdf",
     );
-  };
+  const handleExportExcel = () =>
+    exportToExcel(
+      [
+        { header: "Student", key: "student" },
+        { header: "Date", key: "date" },
+        { header: "Status", key: "status" },
+      ],
+      getExportData(),
+      "attendance.xls",
+    );
 
   return (
     <div className="space-y-6" data-ocid="attendance.page">
@@ -141,18 +161,36 @@ export default function Attendance() {
       </Card>
 
       <Card className="rounded-xl border border-border shadow-xs">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-2">
           <CardTitle className="text-base font-semibold">
             Attendance Records
           </CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExport}
-            data-ocid="attendance.export.button"
-          >
-            <Download size={14} className="mr-1" /> Export CSV
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportCSV}
+              data-ocid="attendance.export.button"
+            >
+              <Download size={14} className="mr-1" /> CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPDF}
+              data-ocid="attendance.exportpdf.button"
+            >
+              <FileText size={14} className="mr-1" /> PDF
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportExcel}
+              data-ocid="attendance.exportexcel.button"
+            >
+              <FileSpreadsheet size={14} className="mr-1" /> Excel
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
