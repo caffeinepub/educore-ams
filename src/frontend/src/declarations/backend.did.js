@@ -24,6 +24,117 @@ export const UserRole = IDL.Variant({
   'user' : IDL.Null,
   'guest' : IDL.Null,
 });
+export const Announcement = IDL.Record({
+  'title' : IDL.Text,
+  'content' : IDL.Text,
+  'createdAt' : IDL.Text,
+  'courseId' : IDL.Nat,
+  'announcementId' : IDL.Nat,
+});
+export const AssignmentSubmission = IDL.Record({
+  'studentId' : IDL.Nat,
+  'note' : IDL.Text,
+  'submittedAt' : IDL.Text,
+  'assignmentId' : IDL.Nat,
+  'submissionId' : IDL.Nat,
+});
+export const Assignment = IDL.Record({
+  'title' : IDL.Text,
+  'dueDate' : IDL.Text,
+  'description' : IDL.Text,
+  'assignmentId' : IDL.Nat,
+  'courseId' : IDL.Nat,
+});
+export const AttendanceRecord = IDL.Record({
+  'status' : IDL.Text,
+  'studentId' : IDL.Nat,
+  'classDate' : IDL.Text,
+  'attendanceId' : IDL.Nat,
+});
+export const Book = IDL.Record({
+  'id' : IDL.Nat,
+  'title' : IDL.Text,
+  'availableCopies' : IDL.Nat,
+  'isbn' : IDL.Text,
+  'author' : IDL.Text,
+  'totalCopies' : IDL.Nat,
+});
+export const BorrowRecord = IDL.Record({
+  'studentId' : IDL.Nat,
+  'borrowDate' : IDL.Text,
+  'bookId' : IDL.Nat,
+  'borrowId' : IDL.Nat,
+  'returnDate' : IDL.Text,
+  'returned' : IDL.Bool,
+});
+export const UserProfile = IDL.Record({
+  'linkedId' : IDL.Opt(IDL.Nat),
+  'name' : IDL.Text,
+  'role' : IDL.Text,
+});
+export const Exam = IDL.Record({
+  'totalMarks' : IDL.Nat,
+  'title' : IDL.Text,
+  'venue' : IDL.Text,
+  'examId' : IDL.Nat,
+  'examDate' : IDL.Text,
+  'courseId' : IDL.Nat,
+});
+export const Grade = IDL.Record({
+  'studentId' : IDL.Nat,
+  'gradedAt' : IDL.Text,
+  'gradeId' : IDL.Nat,
+  'score' : IDL.Float64,
+  'courseId' : IDL.Nat,
+  'letterGrade' : IDL.Text,
+  'remarks' : IDL.Text,
+});
+export const Student = IDL.Record({
+  'id' : IDL.Nat,
+  'profileImageId' : IDL.Opt(IDL.Text),
+  'classSection' : IDL.Text,
+  'name' : IDL.Text,
+  'email' : IDL.Text,
+  'grade' : IDL.Text,
+});
+export const TimetableEntry = IDL.Record({
+  'startTime' : IDL.Text,
+  'endTime' : IDL.Text,
+  'dayOfWeek' : IDL.Text,
+  'room' : IDL.Text,
+  'entryId' : IDL.Nat,
+  'teacherId' : IDL.Nat,
+  'courseId' : IDL.Nat,
+});
+export const Course = IDL.Record({
+  'title' : IDL.Text,
+  'description' : IDL.Text,
+  'teacherId' : IDL.Nat,
+  'courseId' : IDL.Nat,
+});
+export const Fee = IDL.Record({
+  'status' : IDL.Text,
+  'studentId' : IDL.Nat,
+  'feeType' : IDL.Text,
+  'dueDate' : IDL.Text,
+  'paidDate' : IDL.Opt(IDL.Text),
+  'amount' : IDL.Float64,
+  'feeId' : IDL.Nat,
+});
+export const Notification = IDL.Record({
+  'title' : IDL.Text,
+  'createdAt' : IDL.Text,
+  'message' : IDL.Text,
+  'targetRole' : IDL.Text,
+  'notificationId' : IDL.Nat,
+});
+export const Teacher = IDL.Record({
+  'id' : IDL.Nat,
+  'profileImageId' : IDL.Opt(IDL.Text),
+  'subject' : IDL.Text,
+  'name' : IDL.Text,
+  'email' : IDL.Text,
+});
 
 export const idlService = IDL.Service({
   '_caffeineStorageBlobIsLive' : IDL.Func(
@@ -53,9 +164,162 @@ export const idlService = IDL.Service({
     ),
   '_caffeineStorageUpdateGatewayPrincipals' : IDL.Func([], [], []),
   '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
+  'addAnnouncement' : IDL.Func(
+      [IDL.Nat, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
+  'addAssignment' : IDL.Func(
+      [IDL.Nat, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
+  'addBook' : IDL.Func([IDL.Text, IDL.Text, IDL.Text, IDL.Nat], [IDL.Nat], []),
+  'addCourse' : IDL.Func([IDL.Text, IDL.Text, IDL.Nat], [IDL.Nat], []),
+  'addExam' : IDL.Func(
+      [IDL.Nat, IDL.Text, IDL.Text, IDL.Nat, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
+  'addFee' : IDL.Func(
+      [IDL.Nat, IDL.Float64, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
+  'addGrade' : IDL.Func(
+      [IDL.Nat, IDL.Nat, IDL.Float64, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
+  'addNotification' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
+  'addStudent' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
+  'addTeacher' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [IDL.Nat], []),
+  'addTimetableEntry' : IDL.Func(
+      [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
   'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
+  'borrowBook' : IDL.Func(
+      [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
+      [IDL.Opt(IDL.Nat)],
+      [],
+    ),
+  'deleteBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteCourse' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteExam' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteFee' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteGrade' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteStudent' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteTeacher' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'deleteTimetableEntry' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'enrollStudentInCourse' : IDL.Func([IDL.Nat, IDL.Nat], [IDL.Bool], []),
+  'getAnnouncements' : IDL.Func([], [IDL.Vec(Announcement)], ['query']),
+  'getAssignmentSubmissions' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Vec(AssignmentSubmission)],
+      ['query'],
+    ),
+  'getAssignments' : IDL.Func([], [IDL.Vec(Assignment)], ['query']),
+  'getAttendance' : IDL.Func([], [IDL.Vec(AttendanceRecord)], ['query']),
+  'getBooks' : IDL.Func([], [IDL.Vec(Book)], ['query']),
+  'getBorrowRecords' : IDL.Func([], [IDL.Vec(BorrowRecord)], ['query']),
+  'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
   'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
+  'getCourseAssignments' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Vec(Assignment)],
+      ['query'],
+    ),
+  'getCourseExams' : IDL.Func([IDL.Nat], [IDL.Vec(Exam)], ['query']),
+  'getCourseGrades' : IDL.Func([IDL.Nat], [IDL.Vec(Grade)], ['query']),
+  'getCourseStudents' : IDL.Func([IDL.Nat], [IDL.Vec(Student)], ['query']),
+  'getCourseTimetable' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Vec(TimetableEntry)],
+      ['query'],
+    ),
+  'getCourses' : IDL.Func([], [IDL.Vec(Course)], ['query']),
+  'getDashboardStats' : IDL.Func(
+      [],
+      [
+        IDL.Record({
+          'totalStudents' : IDL.Nat,
+          'totalTeachers' : IDL.Nat,
+          'totalBooks' : IDL.Nat,
+          'totalCourses' : IDL.Nat,
+          'activeBorrows' : IDL.Nat,
+        }),
+      ],
+      ['query'],
+    ),
+  'getExams' : IDL.Func([], [IDL.Vec(Exam)], ['query']),
+  'getFees' : IDL.Func([], [IDL.Vec(Fee)], ['query']),
+  'getGrades' : IDL.Func([], [IDL.Vec(Grade)], ['query']),
+  'getNotifications' : IDL.Func([], [IDL.Vec(Notification)], ['query']),
+  'getNotificationsByRole' : IDL.Func(
+      [IDL.Text],
+      [IDL.Vec(Notification)],
+      ['query'],
+    ),
+  'getStudent' : IDL.Func([IDL.Nat], [IDL.Opt(Student)], ['query']),
+  'getStudentAttendance' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Vec(AttendanceRecord)],
+      ['query'],
+    ),
+  'getStudentBorrows' : IDL.Func([IDL.Nat], [IDL.Vec(BorrowRecord)], ['query']),
+  'getStudentCourses' : IDL.Func([IDL.Nat], [IDL.Vec(Course)], ['query']),
+  'getStudentFees' : IDL.Func([IDL.Nat], [IDL.Vec(Fee)], ['query']),
+  'getStudentGrades' : IDL.Func([IDL.Nat], [IDL.Vec(Grade)], ['query']),
+  'getStudentSubmissions' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Vec(AssignmentSubmission)],
+      ['query'],
+    ),
+  'getStudents' : IDL.Func([], [IDL.Vec(Student)], ['query']),
+  'getSubmissions' : IDL.Func([], [IDL.Vec(AssignmentSubmission)], ['query']),
+  'getTeacher' : IDL.Func([IDL.Nat], [IDL.Opt(Teacher)], ['query']),
+  'getTeachers' : IDL.Func([], [IDL.Vec(Teacher)], ['query']),
+  'getTimetable' : IDL.Func([], [IDL.Vec(TimetableEntry)], ['query']),
+  'getUserProfile' : IDL.Func(
+      [IDL.Principal],
+      [IDL.Opt(UserProfile)],
+      ['query'],
+    ),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+  'markAttendance' : IDL.Func([IDL.Nat, IDL.Text, IDL.Text], [IDL.Nat], []),
+  'markFeePaid' : IDL.Func([IDL.Nat, IDL.Text], [IDL.Bool], []),
+  'returnBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+  'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+  'submitAssignment' : IDL.Func(
+      [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
+      [IDL.Nat],
+      [],
+    ),
+  'updateGrade' : IDL.Func(
+      [IDL.Nat, IDL.Nat, IDL.Nat, IDL.Float64, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Bool],
+      [],
+    ),
+  'updateStudent' : IDL.Func(
+      [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Bool],
+      [],
+    ),
+  'updateTeacher' : IDL.Func(
+      [IDL.Nat, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Bool],
+      [],
+    ),
 });
 
 export const idlInitArgs = [];
@@ -76,6 +340,117 @@ export const idlFactory = ({ IDL }) => {
     'admin' : IDL.Null,
     'user' : IDL.Null,
     'guest' : IDL.Null,
+  });
+  const Announcement = IDL.Record({
+    'title' : IDL.Text,
+    'content' : IDL.Text,
+    'createdAt' : IDL.Text,
+    'courseId' : IDL.Nat,
+    'announcementId' : IDL.Nat,
+  });
+  const AssignmentSubmission = IDL.Record({
+    'studentId' : IDL.Nat,
+    'note' : IDL.Text,
+    'submittedAt' : IDL.Text,
+    'assignmentId' : IDL.Nat,
+    'submissionId' : IDL.Nat,
+  });
+  const Assignment = IDL.Record({
+    'title' : IDL.Text,
+    'dueDate' : IDL.Text,
+    'description' : IDL.Text,
+    'assignmentId' : IDL.Nat,
+    'courseId' : IDL.Nat,
+  });
+  const AttendanceRecord = IDL.Record({
+    'status' : IDL.Text,
+    'studentId' : IDL.Nat,
+    'classDate' : IDL.Text,
+    'attendanceId' : IDL.Nat,
+  });
+  const Book = IDL.Record({
+    'id' : IDL.Nat,
+    'title' : IDL.Text,
+    'availableCopies' : IDL.Nat,
+    'isbn' : IDL.Text,
+    'author' : IDL.Text,
+    'totalCopies' : IDL.Nat,
+  });
+  const BorrowRecord = IDL.Record({
+    'studentId' : IDL.Nat,
+    'borrowDate' : IDL.Text,
+    'bookId' : IDL.Nat,
+    'borrowId' : IDL.Nat,
+    'returnDate' : IDL.Text,
+    'returned' : IDL.Bool,
+  });
+  const UserProfile = IDL.Record({
+    'linkedId' : IDL.Opt(IDL.Nat),
+    'name' : IDL.Text,
+    'role' : IDL.Text,
+  });
+  const Exam = IDL.Record({
+    'totalMarks' : IDL.Nat,
+    'title' : IDL.Text,
+    'venue' : IDL.Text,
+    'examId' : IDL.Nat,
+    'examDate' : IDL.Text,
+    'courseId' : IDL.Nat,
+  });
+  const Grade = IDL.Record({
+    'studentId' : IDL.Nat,
+    'gradedAt' : IDL.Text,
+    'gradeId' : IDL.Nat,
+    'score' : IDL.Float64,
+    'courseId' : IDL.Nat,
+    'letterGrade' : IDL.Text,
+    'remarks' : IDL.Text,
+  });
+  const Student = IDL.Record({
+    'id' : IDL.Nat,
+    'profileImageId' : IDL.Opt(IDL.Text),
+    'classSection' : IDL.Text,
+    'name' : IDL.Text,
+    'email' : IDL.Text,
+    'grade' : IDL.Text,
+  });
+  const TimetableEntry = IDL.Record({
+    'startTime' : IDL.Text,
+    'endTime' : IDL.Text,
+    'dayOfWeek' : IDL.Text,
+    'room' : IDL.Text,
+    'entryId' : IDL.Nat,
+    'teacherId' : IDL.Nat,
+    'courseId' : IDL.Nat,
+  });
+  const Course = IDL.Record({
+    'title' : IDL.Text,
+    'description' : IDL.Text,
+    'teacherId' : IDL.Nat,
+    'courseId' : IDL.Nat,
+  });
+  const Fee = IDL.Record({
+    'status' : IDL.Text,
+    'studentId' : IDL.Nat,
+    'feeType' : IDL.Text,
+    'dueDate' : IDL.Text,
+    'paidDate' : IDL.Opt(IDL.Text),
+    'amount' : IDL.Float64,
+    'feeId' : IDL.Nat,
+  });
+  const Notification = IDL.Record({
+    'title' : IDL.Text,
+    'createdAt' : IDL.Text,
+    'message' : IDL.Text,
+    'targetRole' : IDL.Text,
+    'notificationId' : IDL.Nat,
+  });
+  const Teacher = IDL.Record({
+    'id' : IDL.Nat,
+    'profileImageId' : IDL.Opt(IDL.Text),
+    'subject' : IDL.Text,
+    'name' : IDL.Text,
+    'email' : IDL.Text,
   });
   
   return IDL.Service({
@@ -106,9 +481,170 @@ export const idlFactory = ({ IDL }) => {
       ),
     '_caffeineStorageUpdateGatewayPrincipals' : IDL.Func([], [], []),
     '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
+    'addAnnouncement' : IDL.Func(
+        [IDL.Nat, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
+    'addAssignment' : IDL.Func(
+        [IDL.Nat, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
+    'addBook' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Nat],
+        [IDL.Nat],
+        [],
+      ),
+    'addCourse' : IDL.Func([IDL.Text, IDL.Text, IDL.Nat], [IDL.Nat], []),
+    'addExam' : IDL.Func(
+        [IDL.Nat, IDL.Text, IDL.Text, IDL.Nat, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
+    'addFee' : IDL.Func(
+        [IDL.Nat, IDL.Float64, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
+    'addGrade' : IDL.Func(
+        [IDL.Nat, IDL.Nat, IDL.Float64, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
+    'addNotification' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
+    'addStudent' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
+    'addTeacher' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [IDL.Nat], []),
+    'addTimetableEntry' : IDL.Func(
+        [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
     'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
+    'borrowBook' : IDL.Func(
+        [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
+        [IDL.Opt(IDL.Nat)],
+        [],
+      ),
+    'deleteBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteCourse' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteExam' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteFee' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteGrade' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteStudent' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteTeacher' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'deleteTimetableEntry' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'enrollStudentInCourse' : IDL.Func([IDL.Nat, IDL.Nat], [IDL.Bool], []),
+    'getAnnouncements' : IDL.Func([], [IDL.Vec(Announcement)], ['query']),
+    'getAssignmentSubmissions' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(AssignmentSubmission)],
+        ['query'],
+      ),
+    'getAssignments' : IDL.Func([], [IDL.Vec(Assignment)], ['query']),
+    'getAttendance' : IDL.Func([], [IDL.Vec(AttendanceRecord)], ['query']),
+    'getBooks' : IDL.Func([], [IDL.Vec(Book)], ['query']),
+    'getBorrowRecords' : IDL.Func([], [IDL.Vec(BorrowRecord)], ['query']),
+    'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
     'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
+    'getCourseAssignments' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(Assignment)],
+        ['query'],
+      ),
+    'getCourseExams' : IDL.Func([IDL.Nat], [IDL.Vec(Exam)], ['query']),
+    'getCourseGrades' : IDL.Func([IDL.Nat], [IDL.Vec(Grade)], ['query']),
+    'getCourseStudents' : IDL.Func([IDL.Nat], [IDL.Vec(Student)], ['query']),
+    'getCourseTimetable' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(TimetableEntry)],
+        ['query'],
+      ),
+    'getCourses' : IDL.Func([], [IDL.Vec(Course)], ['query']),
+    'getDashboardStats' : IDL.Func(
+        [],
+        [
+          IDL.Record({
+            'totalStudents' : IDL.Nat,
+            'totalTeachers' : IDL.Nat,
+            'totalBooks' : IDL.Nat,
+            'totalCourses' : IDL.Nat,
+            'activeBorrows' : IDL.Nat,
+          }),
+        ],
+        ['query'],
+      ),
+    'getExams' : IDL.Func([], [IDL.Vec(Exam)], ['query']),
+    'getFees' : IDL.Func([], [IDL.Vec(Fee)], ['query']),
+    'getGrades' : IDL.Func([], [IDL.Vec(Grade)], ['query']),
+    'getNotifications' : IDL.Func([], [IDL.Vec(Notification)], ['query']),
+    'getNotificationsByRole' : IDL.Func(
+        [IDL.Text],
+        [IDL.Vec(Notification)],
+        ['query'],
+      ),
+    'getStudent' : IDL.Func([IDL.Nat], [IDL.Opt(Student)], ['query']),
+    'getStudentAttendance' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(AttendanceRecord)],
+        ['query'],
+      ),
+    'getStudentBorrows' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(BorrowRecord)],
+        ['query'],
+      ),
+    'getStudentCourses' : IDL.Func([IDL.Nat], [IDL.Vec(Course)], ['query']),
+    'getStudentFees' : IDL.Func([IDL.Nat], [IDL.Vec(Fee)], ['query']),
+    'getStudentGrades' : IDL.Func([IDL.Nat], [IDL.Vec(Grade)], ['query']),
+    'getStudentSubmissions' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(AssignmentSubmission)],
+        ['query'],
+      ),
+    'getStudents' : IDL.Func([], [IDL.Vec(Student)], ['query']),
+    'getSubmissions' : IDL.Func([], [IDL.Vec(AssignmentSubmission)], ['query']),
+    'getTeacher' : IDL.Func([IDL.Nat], [IDL.Opt(Teacher)], ['query']),
+    'getTeachers' : IDL.Func([], [IDL.Vec(Teacher)], ['query']),
+    'getTimetable' : IDL.Func([], [IDL.Vec(TimetableEntry)], ['query']),
+    'getUserProfile' : IDL.Func(
+        [IDL.Principal],
+        [IDL.Opt(UserProfile)],
+        ['query'],
+      ),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+    'markAttendance' : IDL.Func([IDL.Nat, IDL.Text, IDL.Text], [IDL.Nat], []),
+    'markFeePaid' : IDL.Func([IDL.Nat, IDL.Text], [IDL.Bool], []),
+    'returnBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
+    'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+    'submitAssignment' : IDL.Func(
+        [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
+        [IDL.Nat],
+        [],
+      ),
+    'updateGrade' : IDL.Func(
+        [IDL.Nat, IDL.Nat, IDL.Nat, IDL.Float64, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Bool],
+        [],
+      ),
+    'updateStudent' : IDL.Func(
+        [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Bool],
+        [],
+      ),
+    'updateTeacher' : IDL.Func(
+        [IDL.Nat, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Bool],
+        [],
+      ),
   });
 };
 

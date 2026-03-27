@@ -6,6 +6,8 @@ function useActorAny() {
   return { actor: actor as any, isFetching };
 }
 
+// ── Core queries ──────────────────────────────────────────────────────────────
+
 export function useDashboardStats() {
   const { actor, isFetching } = useActorAny();
   return useQuery({
@@ -87,6 +89,64 @@ export function useAnnouncements() {
   });
 }
 
+// ── New V2 queries ────────────────────────────────────────────────────────────
+
+export function useGrades() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["grades"],
+    queryFn: async () => actor.getGrades(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useExams() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["exams"],
+    queryFn: async () => actor.getExams(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useFees() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["fees"],
+    queryFn: async () => actor.getFees(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useTimetable() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["timetable"],
+    queryFn: async () => actor.getTimetable(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useNotifications() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["notifications"],
+    queryFn: async () => actor.getNotifications(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useSubmissions() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["submissions"],
+    queryFn: async () => actor.getSubmissions(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+// ── Seed ─────────────────────────────────────────────────────────────────────
+
 export function useSeedData() {
   const { actor, isFetching } = useActorAny();
   const qc = useQueryClient();
@@ -95,13 +155,13 @@ export function useSeedData() {
     queryFn: async () => {
       const students = await actor.getStudents();
       if (students.length === 0) {
-        await Promise.all([
+        const [s1, s2, s3, s4] = await Promise.all([
           actor.addStudent("Alice Johnson", "alice@school.edu", "10", "A"),
           actor.addStudent("Bob Smith", "bob@school.edu", "11", "B"),
           actor.addStudent("Carol White", "carol@school.edu", "10", "A"),
           actor.addStudent("David Brown", "david@school.edu", "12", "C"),
         ]);
-        await Promise.all([
+        const [t1, t2] = await Promise.all([
           actor.addTeacher("Ms. Sarah Lee", "sarah@school.edu", "Mathematics"),
           actor.addTeacher("Mr. James Wilson", "james@school.edu", "Science"),
         ]);
@@ -121,26 +181,170 @@ export function useSeedData() {
           actor.addBook("World History", "C. Davis", "978-0-003", BigInt(3)),
         ]);
         const [mathId, sciId] = await Promise.all([
-          actor.addCourse("Mathematics", "Core math curriculum", BigInt(1)),
-          actor.addCourse("Science", "Core science curriculum", BigInt(2)),
+          actor.addCourse("Mathematics", "Core math curriculum", t1),
+          actor.addCourse("Science", "Core science curriculum", t2),
         ]);
         const nextWeek = new Date();
         nextWeek.setDate(nextWeek.getDate() + 7);
         const twoWeeks = new Date();
         twoWeeks.setDate(twoWeeks.getDate() + 14);
-        await Promise.all([
+        const [asgn1, asgn2] = await Promise.all([
           actor.addAssignment(
             mathId,
-            "Math Homework",
-            "Chapter 1-3 exercises",
+            "Math Homework Ch.1-3",
+            "Complete exercises from chapters 1 through 3",
             nextWeek.toISOString().split("T")[0],
           ),
           actor.addAssignment(
             sciId,
             "Science Lab Report",
-            "Document your lab findings",
+            "Document your lab findings from the last experiment",
             twoWeeks.toISOString().split("T")[0],
           ),
+        ]);
+        const today = new Date().toISOString().split("T")[0];
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yday = yesterday.toISOString().split("T")[0];
+        // Attendance
+        await Promise.all([
+          actor.markAttendance(s1, today, "Present"),
+          actor.markAttendance(s2, today, "Present"),
+          actor.markAttendance(s3, today, "Late"),
+          actor.markAttendance(s4, today, "Absent"),
+          actor.markAttendance(s1, yday, "Present"),
+          actor.markAttendance(s2, yday, "Absent"),
+        ]);
+        // Enroll students
+        await Promise.all([
+          actor.enrollStudentInCourse(s1, mathId),
+          actor.enrollStudentInCourse(s2, mathId),
+          actor.enrollStudentInCourse(s3, sciId),
+          actor.enrollStudentInCourse(s4, sciId),
+        ]);
+        // Grades
+        await Promise.all([
+          actor.addGrade(s1, mathId, 92, "A", "Excellent performance", today),
+          actor.addGrade(s2, mathId, 78, "B+", "Good effort", today),
+          actor.addGrade(s3, sciId, 85, "A-", "Strong lab work", today),
+          actor.addGrade(s4, sciId, 61, "D+", "Needs improvement", today),
+        ]);
+        // Exams
+        const examDate1 = new Date();
+        examDate1.setDate(examDate1.getDate() + 10);
+        const examDate2 = new Date();
+        examDate2.setDate(examDate2.getDate() + 14);
+        await Promise.all([
+          actor.addExam(
+            mathId,
+            "Midterm Exam",
+            examDate1.toISOString().split("T")[0],
+            BigInt(100),
+            "Room 101",
+          ),
+          actor.addExam(
+            sciId,
+            "Science Practical",
+            examDate2.toISOString().split("T")[0],
+            BigInt(50),
+            "Lab 3",
+          ),
+        ]);
+        // Fees
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 30);
+        const overdue = new Date();
+        overdue.setDate(overdue.getDate() - 5);
+        await Promise.all([
+          actor.addFee(
+            s1,
+            500,
+            "Tuition",
+            "paid",
+            dueDate.toISOString().split("T")[0],
+          ),
+          actor.addFee(
+            s2,
+            500,
+            "Tuition",
+            "pending",
+            dueDate.toISOString().split("T")[0],
+          ),
+          actor.addFee(
+            s3,
+            150,
+            "Library",
+            "pending",
+            dueDate.toISOString().split("T")[0],
+          ),
+          actor.addFee(
+            s4,
+            500,
+            "Tuition",
+            "overdue",
+            overdue.toISOString().split("T")[0],
+          ),
+        ]);
+        // Timetable
+        await Promise.all([
+          actor.addTimetableEntry(
+            mathId,
+            t1,
+            "Monday",
+            "08:00",
+            "09:30",
+            "Room 201",
+          ),
+          actor.addTimetableEntry(
+            mathId,
+            t1,
+            "Wednesday",
+            "08:00",
+            "09:30",
+            "Room 201",
+          ),
+          actor.addTimetableEntry(
+            sciId,
+            t2,
+            "Tuesday",
+            "10:00",
+            "11:30",
+            "Lab 2",
+          ),
+          actor.addTimetableEntry(
+            sciId,
+            t2,
+            "Thursday",
+            "10:00",
+            "11:30",
+            "Lab 2",
+          ),
+        ]);
+        // Notifications
+        await Promise.all([
+          actor.addNotification(
+            "All",
+            "Welcome to EduCore AMS V2",
+            "Version 2 is now live with grades, exams, fees, and timetable features.",
+            today,
+          ),
+          actor.addNotification(
+            "Student",
+            "Midterm Exam Schedule Released",
+            "Please check the exams section for your midterm schedule and venue details.",
+            today,
+          ),
+          actor.addNotification(
+            "Teacher",
+            "Grade Submission Reminder",
+            "Please submit all pending grades by end of this week.",
+            today,
+          ),
+        ]);
+        // Submissions
+        await Promise.all([
+          actor.submitAssignment(asgn1, s1, today, "Completed all exercises."),
+          actor.submitAssignment(asgn2, s3, today, "Lab report attached."),
         ]);
         qc.invalidateQueries();
       }
@@ -150,6 +354,8 @@ export function useSeedData() {
     staleTime: Number.POSITIVE_INFINITY,
   });
 }
+
+// ── Student mutations ─────────────────────────────────────────────────────────
 
 export function useAddStudent() {
   const { actor } = useActorAny();
@@ -189,6 +395,8 @@ export function useDeleteStudent() {
   });
 }
 
+// ── Teacher mutations ─────────────────────────────────────────────────────────
+
 export function useAddTeacher() {
   const { actor } = useActorAny();
   const qc = useQueryClient();
@@ -221,6 +429,8 @@ export function useDeleteTeacher() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["teachers"] }),
   });
 }
+
+// ── Book mutations ────────────────────────────────────────────────────────────
 
 export function useAddBook() {
   const { actor } = useActorAny();
@@ -268,6 +478,8 @@ export function useReturnBook() {
   });
 }
 
+// ── Attendance mutations ──────────────────────────────────────────────────────
+
 export function useMarkAttendance() {
   const { actor } = useActorAny();
   const qc = useQueryClient();
@@ -277,6 +489,8 @@ export function useMarkAttendance() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["attendance"] }),
   });
 }
+
+// ── Course mutations ──────────────────────────────────────────────────────────
 
 export function useAddCourse() {
   const { actor } = useActorAny();
@@ -299,6 +513,18 @@ export function useDeleteCourse() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["courses"] }),
   });
 }
+
+export function useEnrollStudentInCourse() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { studentId: bigint; courseId: bigint }) =>
+      actor.enrollStudentInCourse(p.studentId, p.courseId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["courses"] }),
+  });
+}
+
+// ── Assignment mutations ──────────────────────────────────────────────────────
 
 export function useAddAssignment() {
   const { actor } = useActorAny();
@@ -325,5 +551,199 @@ export function useAddAnnouncement() {
       createdAt: string;
     }) => actor.addAnnouncement(p.courseId, p.title, p.content, p.createdAt),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["announcements"] }),
+  });
+}
+
+export function useSubmitAssignment() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      assignmentId: bigint;
+      studentId: bigint;
+      submittedAt: string;
+      note: string;
+    }) =>
+      actor.submitAssignment(
+        p.assignmentId,
+        p.studentId,
+        p.submittedAt,
+        p.note,
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["submissions"] }),
+  });
+}
+
+// ── Grade mutations ───────────────────────────────────────────────────────────
+
+export function useAddGrade() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      studentId: bigint;
+      courseId: bigint;
+      score: number;
+      letterGrade: string;
+      remarks: string;
+      gradedAt: string;
+    }) =>
+      actor.addGrade(
+        p.studentId,
+        p.courseId,
+        p.score,
+        p.letterGrade,
+        p.remarks,
+        p.gradedAt,
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["grades"] }),
+  });
+}
+
+export function useUpdateGrade() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      gradeId: bigint;
+      studentId: bigint;
+      courseId: bigint;
+      score: number;
+      letterGrade: string;
+      remarks: string;
+      gradedAt: string;
+    }) =>
+      actor.updateGrade(
+        p.gradeId,
+        p.studentId,
+        p.courseId,
+        p.score,
+        p.letterGrade,
+        p.remarks,
+        p.gradedAt,
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["grades"] }),
+  });
+}
+
+export function useDeleteGrade() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.deleteGrade(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["grades"] }),
+  });
+}
+
+// ── Exam mutations ────────────────────────────────────────────────────────────
+
+export function useAddExam() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      courseId: bigint;
+      title: string;
+      examDate: string;
+      totalMarks: bigint;
+      venue: string;
+    }) => actor.addExam(p.courseId, p.title, p.examDate, p.totalMarks, p.venue),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["exams"] }),
+  });
+}
+
+export function useDeleteExam() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.deleteExam(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["exams"] }),
+  });
+}
+
+// ── Fee mutations ─────────────────────────────────────────────────────────────
+
+export function useAddFee() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      studentId: bigint;
+      amount: number;
+      feeType: string;
+      status: string;
+      dueDate: string;
+    }) => actor.addFee(p.studentId, p.amount, p.feeType, p.status, p.dueDate),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["fees"] }),
+  });
+}
+
+export function useMarkFeePaid() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { feeId: bigint; paidDate: string }) =>
+      actor.markFeePaid(p.feeId, p.paidDate),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["fees"] }),
+  });
+}
+
+export function useDeleteFee() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.deleteFee(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["fees"] }),
+  });
+}
+
+// ── Timetable mutations ───────────────────────────────────────────────────────
+
+export function useAddTimetableEntry() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      courseId: bigint;
+      teacherId: bigint;
+      dayOfWeek: string;
+      startTime: string;
+      endTime: string;
+      room: string;
+    }) =>
+      actor.addTimetableEntry(
+        p.courseId,
+        p.teacherId,
+        p.dayOfWeek,
+        p.startTime,
+        p.endTime,
+        p.room,
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["timetable"] }),
+  });
+}
+
+export function useDeleteTimetableEntry() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.deleteTimetableEntry(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["timetable"] }),
+  });
+}
+
+// ── Notification mutations ────────────────────────────────────────────────────
+
+export function useAddNotification() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      targetRole: string;
+      title: string;
+      message: string;
+      createdAt: string;
+    }) => actor.addNotification(p.targetRole, p.title, p.message, p.createdAt),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   });
 }

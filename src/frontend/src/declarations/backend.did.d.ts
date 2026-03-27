@@ -10,6 +10,117 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export interface Announcement {
+  'title' : string,
+  'content' : string,
+  'createdAt' : string,
+  'courseId' : bigint,
+  'announcementId' : bigint,
+}
+export interface Assignment {
+  'title' : string,
+  'dueDate' : string,
+  'description' : string,
+  'assignmentId' : bigint,
+  'courseId' : bigint,
+}
+export interface AssignmentSubmission {
+  'studentId' : bigint,
+  'note' : string,
+  'submittedAt' : string,
+  'assignmentId' : bigint,
+  'submissionId' : bigint,
+}
+export interface AttendanceRecord {
+  'status' : string,
+  'studentId' : bigint,
+  'classDate' : string,
+  'attendanceId' : bigint,
+}
+export interface Book {
+  'id' : bigint,
+  'title' : string,
+  'availableCopies' : bigint,
+  'isbn' : string,
+  'author' : string,
+  'totalCopies' : bigint,
+}
+export interface BorrowRecord {
+  'studentId' : bigint,
+  'borrowDate' : string,
+  'bookId' : bigint,
+  'borrowId' : bigint,
+  'returnDate' : string,
+  'returned' : boolean,
+}
+export interface Course {
+  'title' : string,
+  'description' : string,
+  'teacherId' : bigint,
+  'courseId' : bigint,
+}
+export interface Exam {
+  'totalMarks' : bigint,
+  'title' : string,
+  'venue' : string,
+  'examId' : bigint,
+  'examDate' : string,
+  'courseId' : bigint,
+}
+export interface Fee {
+  'status' : string,
+  'studentId' : bigint,
+  'feeType' : string,
+  'dueDate' : string,
+  'paidDate' : [] | [string],
+  'amount' : number,
+  'feeId' : bigint,
+}
+export interface Grade {
+  'studentId' : bigint,
+  'gradedAt' : string,
+  'gradeId' : bigint,
+  'score' : number,
+  'courseId' : bigint,
+  'letterGrade' : string,
+  'remarks' : string,
+}
+export interface Notification {
+  'title' : string,
+  'createdAt' : string,
+  'message' : string,
+  'targetRole' : string,
+  'notificationId' : bigint,
+}
+export interface Student {
+  'id' : bigint,
+  'profileImageId' : [] | [string],
+  'classSection' : string,
+  'name' : string,
+  'email' : string,
+  'grade' : string,
+}
+export interface Teacher {
+  'id' : bigint,
+  'profileImageId' : [] | [string],
+  'subject' : string,
+  'name' : string,
+  'email' : string,
+}
+export interface TimetableEntry {
+  'startTime' : string,
+  'endTime' : string,
+  'dayOfWeek' : string,
+  'room' : string,
+  'entryId' : bigint,
+  'teacherId' : bigint,
+  'courseId' : bigint,
+}
+export interface UserProfile {
+  'linkedId' : [] | [bigint],
+  'name' : string,
+  'role' : string,
+}
 export type UserRole = { 'admin' : null } |
   { 'user' : null } |
   { 'guest' : null };
@@ -41,9 +152,94 @@ export interface _SERVICE {
   >,
   '_caffeineStorageUpdateGatewayPrincipals' : ActorMethod<[], undefined>,
   '_initializeAccessControlWithSecret' : ActorMethod<[string], undefined>,
+  'addAnnouncement' : ActorMethod<[bigint, string, string, string], bigint>,
+  'addAssignment' : ActorMethod<[bigint, string, string, string], bigint>,
+  'addBook' : ActorMethod<[string, string, string, bigint], bigint>,
+  'addCourse' : ActorMethod<[string, string, bigint], bigint>,
+  'addExam' : ActorMethod<[bigint, string, string, bigint, string], bigint>,
+  'addFee' : ActorMethod<[bigint, number, string, string, string], bigint>,
+  'addGrade' : ActorMethod<
+    [bigint, bigint, number, string, string, string],
+    bigint
+  >,
+  'addNotification' : ActorMethod<[string, string, string, string], bigint>,
+  'addStudent' : ActorMethod<[string, string, string, string], bigint>,
+  'addTeacher' : ActorMethod<[string, string, string], bigint>,
+  'addTimetableEntry' : ActorMethod<
+    [bigint, bigint, string, string, string, string],
+    bigint
+  >,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
+  'borrowBook' : ActorMethod<[bigint, bigint, string, string], [] | [bigint]>,
+  'deleteBook' : ActorMethod<[bigint], boolean>,
+  'deleteCourse' : ActorMethod<[bigint], boolean>,
+  'deleteExam' : ActorMethod<[bigint], boolean>,
+  'deleteFee' : ActorMethod<[bigint], boolean>,
+  'deleteGrade' : ActorMethod<[bigint], boolean>,
+  'deleteStudent' : ActorMethod<[bigint], boolean>,
+  'deleteTeacher' : ActorMethod<[bigint], boolean>,
+  'deleteTimetableEntry' : ActorMethod<[bigint], boolean>,
+  'enrollStudentInCourse' : ActorMethod<[bigint, bigint], boolean>,
+  'getAnnouncements' : ActorMethod<[], Array<Announcement>>,
+  'getAssignmentSubmissions' : ActorMethod<
+    [bigint],
+    Array<AssignmentSubmission>
+  >,
+  'getAssignments' : ActorMethod<[], Array<Assignment>>,
+  'getAttendance' : ActorMethod<[], Array<AttendanceRecord>>,
+  'getBooks' : ActorMethod<[], Array<Book>>,
+  'getBorrowRecords' : ActorMethod<[], Array<BorrowRecord>>,
+  'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
   'getCallerUserRole' : ActorMethod<[], UserRole>,
+  'getCourseAssignments' : ActorMethod<[bigint], Array<Assignment>>,
+  'getCourseExams' : ActorMethod<[bigint], Array<Exam>>,
+  'getCourseGrades' : ActorMethod<[bigint], Array<Grade>>,
+  'getCourseStudents' : ActorMethod<[bigint], Array<Student>>,
+  'getCourseTimetable' : ActorMethod<[bigint], Array<TimetableEntry>>,
+  'getCourses' : ActorMethod<[], Array<Course>>,
+  'getDashboardStats' : ActorMethod<
+    [],
+    {
+      'totalStudents' : bigint,
+      'totalTeachers' : bigint,
+      'totalBooks' : bigint,
+      'totalCourses' : bigint,
+      'activeBorrows' : bigint,
+    }
+  >,
+  'getExams' : ActorMethod<[], Array<Exam>>,
+  'getFees' : ActorMethod<[], Array<Fee>>,
+  'getGrades' : ActorMethod<[], Array<Grade>>,
+  'getNotifications' : ActorMethod<[], Array<Notification>>,
+  'getNotificationsByRole' : ActorMethod<[string], Array<Notification>>,
+  'getStudent' : ActorMethod<[bigint], [] | [Student]>,
+  'getStudentAttendance' : ActorMethod<[bigint], Array<AttendanceRecord>>,
+  'getStudentBorrows' : ActorMethod<[bigint], Array<BorrowRecord>>,
+  'getStudentCourses' : ActorMethod<[bigint], Array<Course>>,
+  'getStudentFees' : ActorMethod<[bigint], Array<Fee>>,
+  'getStudentGrades' : ActorMethod<[bigint], Array<Grade>>,
+  'getStudentSubmissions' : ActorMethod<[bigint], Array<AssignmentSubmission>>,
+  'getStudents' : ActorMethod<[], Array<Student>>,
+  'getSubmissions' : ActorMethod<[], Array<AssignmentSubmission>>,
+  'getTeacher' : ActorMethod<[bigint], [] | [Teacher]>,
+  'getTeachers' : ActorMethod<[], Array<Teacher>>,
+  'getTimetable' : ActorMethod<[], Array<TimetableEntry>>,
+  'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
+  'markAttendance' : ActorMethod<[bigint, string, string], bigint>,
+  'markFeePaid' : ActorMethod<[bigint, string], boolean>,
+  'returnBook' : ActorMethod<[bigint], boolean>,
+  'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'submitAssignment' : ActorMethod<[bigint, bigint, string, string], bigint>,
+  'updateGrade' : ActorMethod<
+    [bigint, bigint, bigint, number, string, string, string],
+    boolean
+  >,
+  'updateStudent' : ActorMethod<
+    [bigint, string, string, string, string],
+    boolean
+  >,
+  'updateTeacher' : ActorMethod<[bigint, string, string, string], boolean>,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

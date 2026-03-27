@@ -1,56 +1,123 @@
 import {
+  Bell,
   BookMarked,
   BookOpen,
+  Calendar,
   CalendarCheck,
+  ClipboardList,
+  CreditCard,
   GraduationCap,
   LayoutDashboard,
+  Library,
+  LogOut,
   Megaphone,
+  Star,
   Users,
 } from "lucide-react";
-
-type Role = "Admin" | "Teacher" | "Student";
-type AdminPage =
-  | "Dashboard"
-  | "Students"
-  | "Teachers"
-  | "Library"
-  | "Attendance"
-  | "Courses"
-  | "LMS";
+import type { Role } from "../App";
 
 interface SidebarProps {
   role: Role;
   activePage: string;
   onNavigate: (page: string) => void;
+  isOpen: boolean;
+  onClose: () => void;
+  onLogout: () => void;
+  principal?: string;
 }
 
-const adminNav: {
-  label: AdminPage;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
-}[] = [
-  { label: "Dashboard", icon: LayoutDashboard },
-  { label: "Students", icon: Users },
-  { label: "Teachers", icon: GraduationCap },
-  { label: "Library", icon: BookOpen },
-  { label: "Attendance", icon: CalendarCheck },
-  { label: "Courses", icon: BookMarked },
-  { label: "LMS", icon: Megaphone },
+const adminNav = [
+  { label: "Dashboard", page: "Dashboard", icon: LayoutDashboard },
+  { label: "Students", page: "Students", icon: Users },
+  { label: "Teachers", page: "Teachers", icon: GraduationCap },
+  { label: "Library", page: "Library", icon: BookOpen },
+  { label: "Attendance", page: "Attendance", icon: CalendarCheck },
+  { label: "Courses", page: "Courses", icon: BookMarked },
+  { label: "LMS", page: "LMS", icon: Megaphone },
+  { label: "Grades", page: "Grades", icon: Star },
+  { label: "Exams", page: "Exams", icon: ClipboardList },
+  { label: "Fees", page: "Fees", icon: CreditCard },
+  { label: "Timetable", page: "Timetable", icon: Calendar },
+  { label: "Notifications", page: "Notifications", icon: Bell },
 ];
+
+const teacherNav = [
+  { label: "Dashboard", page: "TeacherDashboard", icon: LayoutDashboard },
+  { label: "Timetable", page: "TeacherTimetable", icon: Calendar },
+  { label: "Grades", page: "TeacherGrades", icon: Star },
+  { label: "Exams", page: "TeacherExams", icon: ClipboardList },
+  { label: "Library", page: "Library", icon: Library },
+];
+
+const studentNav = [
+  { label: "Dashboard", page: "StudentDashboard", icon: LayoutDashboard },
+  { label: "My Courses", page: "StudentCourses", icon: BookMarked },
+  { label: "My Grades", page: "StudentGrades", icon: Star },
+  { label: "My Schedule", page: "StudentSchedule", icon: Calendar },
+  { label: "Library", page: "StudentLibrary", icon: BookOpen },
+  { label: "Assignments", page: "StudentAssignments", icon: ClipboardList },
+];
+
+function NavItems({
+  items,
+  activePage,
+  onNavigate,
+}: {
+  items: {
+    label: string;
+    page: string;
+    icon: React.ComponentType<{ size?: number; className?: string }>;
+  }[];
+  activePage: string;
+  onNavigate: (page: string) => void;
+}) {
+  return (
+    <>
+      {items.map(({ label, page, icon: Icon }) => {
+        const isActive = activePage === page;
+        return (
+          <button
+            type="button"
+            key={page}
+            data-ocid={`nav.${page.toLowerCase()}.link`}
+            onClick={() => onNavigate(page)}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              isActive
+                ? "text-white"
+                : "text-slate-400 hover:text-white hover:bg-white/5"
+            }`}
+            style={isActive ? { backgroundColor: "#2563EB" } : {}}
+          >
+            <Icon size={16} />
+            {label}
+          </button>
+        );
+      })}
+    </>
+  );
+}
 
 export default function Sidebar({
   role,
   activePage,
   onNavigate,
+  isOpen,
+  onClose,
+  onLogout,
+  principal,
 }: SidebarProps) {
-  const navItems = role === "Admin" ? adminNav : [];
+  const navItems =
+    role === "Admin" ? adminNav : role === "Teacher" ? teacherNav : studentNav;
 
-  return (
+  const sidebarContent = (
     <aside
-      className="fixed left-0 top-0 h-screen w-60 flex flex-col"
+      className={`fixed left-0 top-0 h-screen w-60 flex flex-col z-50 transition-transform duration-300 ${
+        isOpen ? "translate-x-0" : "-translate-x-full"
+      } md:translate-x-0`}
       style={{ backgroundColor: "#0F172A" }}
     >
       <div
-        className="px-6 py-5 border-b"
+        className="px-6 py-5 border-b flex-shrink-0"
         style={{ borderColor: "rgba(255,255,255,0.08)" }}
       >
         <div className="flex items-center gap-2">
@@ -66,61 +133,50 @@ export default function Sidebar({
         </div>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map(({ label, icon: Icon }) => {
-          const isActive = activePage === label;
-          return (
-            <button
-              type="button"
-              key={label}
-              data-ocid={`nav.${label.toLowerCase()}.link`}
-              onClick={() => onNavigate(label)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                isActive
-                  ? "text-white"
-                  : "text-slate-400 hover:text-white hover:bg-white/5"
-              }`}
-              style={isActive ? { backgroundColor: "#2563EB" } : {}}
-            >
-              <Icon size={16} />
-              {label}
-            </button>
-          );
-        })}
-
-        {role === "Teacher" && (
-          <button
-            type="button"
-            data-ocid="nav.teacher_dashboard.link"
-            onClick={() => onNavigate("TeacherDashboard")}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-white"
-            style={{ backgroundColor: "#2563EB" }}
-          >
-            <LayoutDashboard size={16} />
-            Dashboard
-          </button>
-        )}
-
-        {role === "Student" && (
-          <button
-            type="button"
-            data-ocid="nav.student_dashboard.link"
-            onClick={() => onNavigate("StudentDashboard")}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-white"
-            style={{ backgroundColor: "#2563EB" }}
-          >
-            <LayoutDashboard size={16} />
-            Dashboard
-          </button>
-        )}
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+        <NavItems
+          items={navItems}
+          activePage={activePage}
+          onNavigate={onNavigate}
+        />
       </nav>
 
       <div
-        className="px-6 py-4 border-t"
+        className="px-4 py-4 border-t flex-shrink-0 space-y-3"
         style={{ borderColor: "rgba(255,255,255,0.08)" }}
       >
+        {principal && (
+          <p className="text-slate-500 text-xs truncate" title={principal}>
+            {principal.slice(0, 10)}...{principal.slice(-5)}
+          </p>
+        )}
         <p className="text-slate-500 text-xs">{role} Portal</p>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-all"
+          data-ocid="nav.logout.button"
+        >
+          <LogOut size={14} />
+          Sign Out
+        </button>
       </div>
     </aside>
+  );
+
+  return (
+    <>
+      {sidebarContent}
+      {isOpen && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="fixed inset-0 bg-black/60 z-40 md:hidden w-full border-0 p-0 cursor-default"
+          onClick={onClose}
+          onKeyDown={(e) => e.key === "Escape" && onClose()}
+          tabIndex={-1}
+        />
+      )}
+    </>
   );
 }

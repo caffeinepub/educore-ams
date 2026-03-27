@@ -1,131 +1,459 @@
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookMarked, ClipboardList } from "lucide-react";
-import { useAssignments, useCourses } from "../../hooks/useQueries";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BookMarked, Calendar, ClipboardList, Users } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import {
+  useAssignments,
+  useCourses,
+  useExams,
+  useMarkAttendance,
+  useStudents,
+  useTeachers,
+  useTimetable,
+} from "../../hooks/useQueries";
 
-export default function TeacherDashboard() {
+const DAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+const dayColors: Record<string, string> = {
+  Monday: "bg-blue-100 text-blue-700",
+  Tuesday: "bg-violet-100 text-violet-700",
+  Wednesday: "bg-emerald-100 text-emerald-700",
+  Thursday: "bg-amber-100 text-amber-700",
+  Friday: "bg-rose-100 text-rose-700",
+  Saturday: "bg-slate-100 text-slate-700",
+};
+
+interface Props {
+  defaultTab?: string;
+}
+
+export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
   const { data: courses, isLoading: coursesLoading } = useCourses();
-  const { data: assignments, isLoading: assignLoading } = useAssignments();
+  const { data: students } = useStudents();
+  const { data: assignments } = useAssignments();
+  const { data: exams, isLoading: examsLoading } = useExams();
+  const { data: timetable, isLoading: timetableLoading } = useTimetable();
+  const { data: teachers } = useTeachers();
+  const markMut = useMarkAttendance();
 
-  const recentAssignments = assignments?.slice(0, 5) ?? [];
+  const [attendForm, setAttendForm] = useState({
+    studentId: "",
+    classDate: new Date().toISOString().split("T")[0],
+    status: "Present",
+  });
+
+  const today = new Date().toISOString().split("T")[0];
+  const upcomingExams = exams?.filter((e) => e.examDate >= today) ?? [];
+
+  const sortedTimetable = [...(timetable ?? [])].sort((a, b) => {
+    const di = DAYS.indexOf(a.dayOfWeek) - DAYS.indexOf(b.dayOfWeek);
+    if (di !== 0) return di;
+    return a.startTime.localeCompare(b.startTime);
+  });
+
+  const handleMarkAttendance = async () => {
+    if (!attendForm.studentId || !attendForm.classDate) {
+      toast.error("Student and date required");
+      return;
+    }
+    await markMut.mutateAsync({
+      studentId: BigInt(attendForm.studentId),
+      classDate: attendForm.classDate,
+      status: attendForm.status,
+    });
+    toast.success("Attendance marked");
+    setAttendForm((p) => ({ ...p, studentId: "" }));
+  };
 
   return (
     <div className="space-y-6" data-ocid="teacher_dashboard.page">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Stats Row */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="rounded-xl border border-border shadow-xs">
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="p-3 rounded-xl bg-blue-50">
-              <BookMarked size={20} className="text-blue-500" />
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-blue-50">
+              <BookMarked size={18} className="text-blue-500" />
             </div>
             <div>
               {coursesLoading ? (
-                <Skeleton className="h-8 w-12" />
+                <Skeleton className="h-7 w-10" />
               ) : (
-                <p className="text-3xl font-bold">{courses?.length ?? 0}</p>
+                <p className="text-2xl font-bold">{courses?.length ?? 0}</p>
               )}
-              <p className="text-sm text-muted-foreground">Active Courses</p>
+              <p className="text-xs text-muted-foreground">Courses</p>
             </div>
           </CardContent>
         </Card>
         <Card className="rounded-xl border border-border shadow-xs">
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="p-3 rounded-xl bg-amber-50">
-              <ClipboardList size={20} className="text-amber-500" />
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-violet-50">
+              <Users size={18} className="text-violet-500" />
             </div>
             <div>
-              {assignLoading ? (
-                <Skeleton className="h-8 w-12" />
+              <p className="text-2xl font-bold">{students?.length ?? 0}</p>
+              <p className="text-xs text-muted-foreground">Students</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="rounded-xl border border-border shadow-xs">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-amber-50">
+              <ClipboardList size={18} className="text-amber-500" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{assignments?.length ?? 0}</p>
+              <p className="text-xs text-muted-foreground">Assignments</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="rounded-xl border border-border shadow-xs">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-rose-50">
+              <Calendar size={18} className="text-rose-500" />
+            </div>
+            <div>
+              {examsLoading ? (
+                <Skeleton className="h-7 w-10" />
               ) : (
-                <p className="text-3xl font-bold">{assignments?.length ?? 0}</p>
+                <p className="text-2xl font-bold">{upcomingExams.length}</p>
               )}
-              <p className="text-sm text-muted-foreground">Total Assignments</p>
+              <p className="text-xs text-muted-foreground">Upcoming Exams</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="rounded-xl border border-border shadow-xs">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">
-            Recent Assignments
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {assignLoading ? (
-            <div className="space-y-2">
-              {[1, 2, 3].map((n) => (
-                <Skeleton key={n} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : recentAssignments.length === 0 ? (
-            <p
-              className="text-muted-foreground text-sm py-4 text-center"
-              data-ocid="teacher_dashboard.assignments.empty_state"
-            >
-              No assignments yet.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {recentAssignments.map((a, i) => {
-                const course = courses?.find((c) => c.courseId === a.courseId);
-                return (
-                  <div
-                    key={String(a.assignmentId)}
-                    className="flex items-center justify-between p-3 rounded-lg border border-border"
-                    data-ocid={`teacher_dashboard.assignment.item.${i + 1}`}
-                  >
-                    <div>
-                      <p className="font-medium text-sm">{a.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {course?.title ?? "Unknown Course"}
-                      </p>
-                    </div>
-                    <Badge variant="outline">Due {a.dueDate}</Badge>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <Tabs defaultValue={defaultTab}>
+        <TabsList className="w-full md:w-auto">
+          <TabsTrigger
+            value="overview"
+            data-ocid="teacher_dashboard.overview.tab"
+          >
+            Overview
+          </TabsTrigger>
+          <TabsTrigger
+            value="attendance"
+            data-ocid="teacher_dashboard.attendance.tab"
+          >
+            Attendance
+          </TabsTrigger>
+          <TabsTrigger
+            value="timetable"
+            data-ocid="teacher_dashboard.timetable.tab"
+          >
+            Timetable
+          </TabsTrigger>
+          <TabsTrigger value="exams" data-ocid="teacher_dashboard.exams.tab">
+            Exams
+          </TabsTrigger>
+        </TabsList>
 
-      <Card className="rounded-xl border border-border shadow-xs">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">My Courses</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {coursesLoading ? (
-            <div className="space-y-2">
-              {[1, 2].map((n) => (
-                <Skeleton key={n} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : courses?.length === 0 ? (
-            <p
-              className="text-muted-foreground text-sm py-4 text-center"
-              data-ocid="teacher_dashboard.courses.empty_state"
-            >
-              No courses assigned.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {courses?.map((c, i) => (
-                <div
-                  key={String(c.courseId)}
-                  className="flex items-center justify-between p-3 rounded-lg border border-border"
-                  data-ocid={`teacher_dashboard.course.item.${i + 1}`}
-                >
-                  <p className="font-medium text-sm">{c.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {c.description}
-                  </p>
+        <TabsContent value="overview" className="space-y-4 mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">
+                My Courses
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {coursesLoading ? (
+                <div className="space-y-2">
+                  {[1, 2].map((n) => (
+                    <Skeleton key={n} className="h-12 w-full" />
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              ) : courses?.length === 0 ? (
+                <p
+                  className="text-muted-foreground text-sm text-center py-4"
+                  data-ocid="teacher_dashboard.courses.empty_state"
+                >
+                  No courses assigned
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {courses?.map((c, i) => {
+                    const teacher = teachers?.find((t) => t.id === c.teacherId);
+                    const courseAssignments =
+                      assignments?.filter((a) => a.courseId === c.courseId) ??
+                      [];
+                    return (
+                      <div
+                        key={String(c.courseId)}
+                        className="p-4 rounded-lg border border-border"
+                        data-ocid={`teacher_dashboard.course.item.${i + 1}`}
+                      >
+                        <p className="font-semibold text-sm">{c.title}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {c.description}
+                        </p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <Badge variant="secondary" className="text-xs">
+                            {teacher?.name ?? "Unassigned"}
+                          </Badge>
+                          <Badge variant="outline" className="text-xs">
+                            {courseAssignments.length} assignments
+                          </Badge>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">
+                Recent Assignments
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {assignments?.length === 0 ? (
+                <p
+                  className="text-muted-foreground text-sm text-center py-4"
+                  data-ocid="teacher_dashboard.assignments.empty_state"
+                >
+                  No assignments
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {assignments?.slice(0, 5).map((a, i) => {
+                    const course = courses?.find(
+                      (c) => c.courseId === a.courseId,
+                    );
+                    return (
+                      <div
+                        key={String(a.assignmentId)}
+                        className="flex items-center justify-between p-3 rounded-lg border border-border"
+                        data-ocid={`teacher_dashboard.assignment.item.${i + 1}`}
+                      >
+                        <div>
+                          <p className="font-medium text-sm">{a.title}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {course?.title ?? "Unknown"}
+                          </p>
+                        </div>
+                        <Badge variant="outline">Due {a.dueDate}</Badge>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="attendance" className="mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">
+                Mark Attendance
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div>
+                  <Label>Student</Label>
+                  <Select
+                    value={attendForm.studentId}
+                    onValueChange={(v) =>
+                      setAttendForm((p) => ({ ...p, studentId: v }))
+                    }
+                  >
+                    <SelectTrigger data-ocid="teacher_dashboard.student.select">
+                      <SelectValue placeholder="Select student" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {students?.map((s) => (
+                        <SelectItem key={String(s.id)} value={String(s.id)}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Date</Label>
+                  <Input
+                    type="date"
+                    value={attendForm.classDate}
+                    onChange={(e) =>
+                      setAttendForm((p) => ({
+                        ...p,
+                        classDate: e.target.value,
+                      }))
+                    }
+                    data-ocid="teacher_dashboard.date.input"
+                  />
+                </div>
+                <div>
+                  <Label>Status</Label>
+                  <Select
+                    value={attendForm.status}
+                    onValueChange={(v) =>
+                      setAttendForm((p) => ({ ...p, status: v }))
+                    }
+                  >
+                    <SelectTrigger data-ocid="teacher_dashboard.status.select">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Present">Present</SelectItem>
+                      <SelectItem value="Absent">Absent</SelectItem>
+                      <SelectItem value="Late">Late</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button
+                  onClick={handleMarkAttendance}
+                  disabled={markMut.isPending}
+                  data-ocid="teacher_dashboard.mark_attendance.button"
+                >
+                  {markMut.isPending ? "Saving..." : "Mark Attendance"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="timetable" className="mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">
+                Weekly Schedule
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {timetableLoading ? (
+                <div className="space-y-2">
+                  {[1, 2, 3].map((n) => (
+                    <Skeleton key={n} className="h-12 w-full" />
+                  ))}
+                </div>
+              ) : sortedTimetable.length === 0 ? (
+                <p
+                  className="text-muted-foreground text-sm text-center py-4"
+                  data-ocid="teacher_dashboard.timetable.empty_state"
+                >
+                  No schedule entries
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {sortedTimetable.map((e, i) => {
+                    const course = courses?.find(
+                      (c) => c.courseId === e.courseId,
+                    );
+                    return (
+                      <div
+                        key={String(e.entryId)}
+                        className="flex items-center justify-between p-3 rounded-lg border border-border"
+                        data-ocid={`teacher_dashboard.timetable.item.${i + 1}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Badge
+                            variant="secondary"
+                            className={dayColors[e.dayOfWeek] ?? ""}
+                          >
+                            {e.dayOfWeek}
+                          </Badge>
+                          <div>
+                            <p className="font-medium text-sm">
+                              {course?.title ?? `Course #${String(e.courseId)}`}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {e.room}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono text-sm text-muted-foreground">
+                          {e.startTime} – {e.endTime}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="exams" className="mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">
+                Upcoming Exams
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {examsLoading ? (
+                <div className="space-y-2">
+                  {[1, 2].map((n) => (
+                    <Skeleton key={n} className="h-14 w-full" />
+                  ))}
+                </div>
+              ) : upcomingExams.length === 0 ? (
+                <p
+                  className="text-muted-foreground text-sm text-center py-4"
+                  data-ocid="teacher_dashboard.exams.empty_state"
+                >
+                  No upcoming exams
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {upcomingExams.map((e, i) => {
+                    const course = courses?.find(
+                      (c) => c.courseId === e.courseId,
+                    );
+                    return (
+                      <div
+                        key={String(e.examId)}
+                        className="flex items-center justify-between p-3 rounded-lg border border-border"
+                        data-ocid={`teacher_dashboard.exam.item.${i + 1}`}
+                      >
+                        <div>
+                          <p className="font-medium text-sm">{e.title}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {course?.title} • {e.venue}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
+                            {e.examDate}
+                          </Badge>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {String(e.totalMarks)} marks
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

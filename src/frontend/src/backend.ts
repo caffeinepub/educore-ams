@@ -89,16 +89,127 @@ export class ExternalBlob {
         return this;
     }
 }
-export interface _CaffeineStorageCreateCertificateResult {
-    method: string;
-    blob_hash: string;
-}
 export interface _CaffeineStorageRefillResult {
     success?: boolean;
     topped_up_amount?: bigint;
 }
 export interface _CaffeineStorageRefillInformation {
     proposed_top_up_amount?: bigint;
+}
+export interface Fee {
+    status: string;
+    studentId: bigint;
+    feeType: string;
+    dueDate: string;
+    paidDate?: string;
+    amount: number;
+    feeId: bigint;
+}
+export interface TimetableEntry {
+    startTime: string;
+    endTime: string;
+    dayOfWeek: string;
+    room: string;
+    entryId: bigint;
+    teacherId: bigint;
+    courseId: bigint;
+}
+export interface _CaffeineStorageCreateCertificateResult {
+    method: string;
+    blob_hash: string;
+}
+export interface Teacher {
+    id: bigint;
+    profileImageId?: string;
+    subject: string;
+    name: string;
+    email: string;
+}
+export interface Book {
+    id: bigint;
+    title: string;
+    availableCopies: bigint;
+    isbn: string;
+    author: string;
+    totalCopies: bigint;
+}
+export interface AssignmentSubmission {
+    studentId: bigint;
+    note: string;
+    submittedAt: string;
+    assignmentId: bigint;
+    submissionId: bigint;
+}
+export interface Course {
+    title: string;
+    description: string;
+    teacherId: bigint;
+    courseId: bigint;
+}
+export interface Grade {
+    studentId: bigint;
+    gradedAt: string;
+    gradeId: bigint;
+    score: number;
+    courseId: bigint;
+    letterGrade: string;
+    remarks: string;
+}
+export interface BorrowRecord {
+    studentId: bigint;
+    borrowDate: string;
+    bookId: bigint;
+    borrowId: bigint;
+    returnDate: string;
+    returned: boolean;
+}
+export interface Notification {
+    title: string;
+    createdAt: string;
+    message: string;
+    targetRole: string;
+    notificationId: bigint;
+}
+export interface Exam {
+    totalMarks: bigint;
+    title: string;
+    venue: string;
+    examId: bigint;
+    examDate: string;
+    courseId: bigint;
+}
+export interface Assignment {
+    title: string;
+    dueDate: string;
+    description: string;
+    assignmentId: bigint;
+    courseId: bigint;
+}
+export interface Announcement {
+    title: string;
+    content: string;
+    createdAt: string;
+    courseId: bigint;
+    announcementId: bigint;
+}
+export interface AttendanceRecord {
+    status: string;
+    studentId: bigint;
+    classDate: string;
+    attendanceId: bigint;
+}
+export interface UserProfile {
+    linkedId?: bigint;
+    name: string;
+    role: string;
+}
+export interface Student {
+    id: bigint;
+    profileImageId?: string;
+    classSection: string;
+    name: string;
+    email: string;
+    grade: string;
 }
 export enum UserRole {
     admin = "admin",
@@ -113,11 +224,78 @@ export interface backendInterface {
     _caffeineStorageRefillCashier(refillInformation: _CaffeineStorageRefillInformation | null): Promise<_CaffeineStorageRefillResult>;
     _caffeineStorageUpdateGatewayPrincipals(): Promise<void>;
     _initializeAccessControlWithSecret(userSecret: string): Promise<void>;
+    addAnnouncement(courseId: bigint, title: string, content: string, createdAt: string): Promise<bigint>;
+    addAssignment(courseId: bigint, title: string, description: string, dueDate: string): Promise<bigint>;
+    addBook(title: string, author: string, isbn: string, totalCopies: bigint): Promise<bigint>;
+    addCourse(title: string, description: string, teacherId: bigint): Promise<bigint>;
+    addExam(courseId: bigint, title: string, examDate: string, totalMarks: bigint, venue: string): Promise<bigint>;
+    addFee(studentId: bigint, amount: number, feeType: string, status: string, dueDate: string): Promise<bigint>;
+    addGrade(studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<bigint>;
+    addNotification(targetRole: string, title: string, message: string, createdAt: string): Promise<bigint>;
+    addStudent(name: string, email: string, grade: string, classSection: string): Promise<bigint>;
+    addTeacher(name: string, email: string, subject: string): Promise<bigint>;
+    addTimetableEntry(courseId: bigint, teacherId: bigint, dayOfWeek: string, startTime: string, endTime: string, room: string): Promise<bigint>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
+    borrowBook(studentId: bigint, bookId: bigint, borrowDate: string, returnDate: string): Promise<bigint | null>;
+    deleteBook(id: bigint): Promise<boolean>;
+    deleteCourse(id: bigint): Promise<boolean>;
+    deleteExam(examId: bigint): Promise<boolean>;
+    deleteFee(feeId: bigint): Promise<boolean>;
+    deleteGrade(gradeId: bigint): Promise<boolean>;
+    deleteStudent(id: bigint): Promise<boolean>;
+    deleteTeacher(id: bigint): Promise<boolean>;
+    deleteTimetableEntry(entryId: bigint): Promise<boolean>;
+    enrollStudentInCourse(studentId: bigint, courseId: bigint): Promise<boolean>;
+    getAnnouncements(): Promise<Array<Announcement>>;
+    getAssignmentSubmissions(assignmentId: bigint): Promise<Array<AssignmentSubmission>>;
+    getAssignments(): Promise<Array<Assignment>>;
+    getAttendance(): Promise<Array<AttendanceRecord>>;
+    getBooks(): Promise<Array<Book>>;
+    getBorrowRecords(): Promise<Array<BorrowRecord>>;
+    getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
+    getCourseAssignments(courseId: bigint): Promise<Array<Assignment>>;
+    getCourseExams(courseId: bigint): Promise<Array<Exam>>;
+    getCourseGrades(courseId: bigint): Promise<Array<Grade>>;
+    getCourseStudents(courseId: bigint): Promise<Array<Student>>;
+    getCourseTimetable(courseId: bigint): Promise<Array<TimetableEntry>>;
+    getCourses(): Promise<Array<Course>>;
+    getDashboardStats(): Promise<{
+        totalStudents: bigint;
+        totalTeachers: bigint;
+        totalBooks: bigint;
+        totalCourses: bigint;
+        activeBorrows: bigint;
+    }>;
+    getExams(): Promise<Array<Exam>>;
+    getFees(): Promise<Array<Fee>>;
+    getGrades(): Promise<Array<Grade>>;
+    getNotifications(): Promise<Array<Notification>>;
+    getNotificationsByRole(role: string): Promise<Array<Notification>>;
+    getStudent(id: bigint): Promise<Student | null>;
+    getStudentAttendance(studentId: bigint): Promise<Array<AttendanceRecord>>;
+    getStudentBorrows(studentId: bigint): Promise<Array<BorrowRecord>>;
+    getStudentCourses(studentId: bigint): Promise<Array<Course>>;
+    getStudentFees(studentId: bigint): Promise<Array<Fee>>;
+    getStudentGrades(studentId: bigint): Promise<Array<Grade>>;
+    getStudentSubmissions(studentId: bigint): Promise<Array<AssignmentSubmission>>;
+    getStudents(): Promise<Array<Student>>;
+    getSubmissions(): Promise<Array<AssignmentSubmission>>;
+    getTeacher(id: bigint): Promise<Teacher | null>;
+    getTeachers(): Promise<Array<Teacher>>;
+    getTimetable(): Promise<Array<TimetableEntry>>;
+    getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    markAttendance(studentId: bigint, classDate: string, status: string): Promise<bigint>;
+    markFeePaid(feeId: bigint, paidDate: string): Promise<boolean>;
+    returnBook(borrowId: bigint): Promise<boolean>;
+    saveCallerUserProfile(profile: UserProfile): Promise<void>;
+    submitAssignment(assignmentId: bigint, studentId: bigint, submittedAt: string, note: string): Promise<bigint>;
+    updateGrade(gradeId: bigint, studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<boolean>;
+    updateStudent(id: bigint, name: string, email: string, grade: string, classSection: string): Promise<boolean>;
+    updateTeacher(id: bigint, name: string, email: string, subject: string): Promise<boolean>;
 }
-import type { UserRole as _UserRole, _CaffeineStorageRefillInformation as __CaffeineStorageRefillInformation, _CaffeineStorageRefillResult as __CaffeineStorageRefillResult } from "./declarations/backend.did.d.ts";
+import type { Fee as _Fee, Student as _Student, Teacher as _Teacher, UserProfile as _UserProfile, UserRole as _UserRole, _CaffeineStorageRefillInformation as __CaffeineStorageRefillInformation, _CaffeineStorageRefillResult as __CaffeineStorageRefillResult } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
     async _caffeineStorageBlobIsLive(arg0: Uint8Array): Promise<boolean> {
@@ -218,6 +396,160 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async addAnnouncement(arg0: bigint, arg1: string, arg2: string, arg3: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addAnnouncement(arg0, arg1, arg2, arg3);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addAnnouncement(arg0, arg1, arg2, arg3);
+            return result;
+        }
+    }
+    async addAssignment(arg0: bigint, arg1: string, arg2: string, arg3: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addAssignment(arg0, arg1, arg2, arg3);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addAssignment(arg0, arg1, arg2, arg3);
+            return result;
+        }
+    }
+    async addBook(arg0: string, arg1: string, arg2: string, arg3: bigint): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addBook(arg0, arg1, arg2, arg3);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addBook(arg0, arg1, arg2, arg3);
+            return result;
+        }
+    }
+    async addCourse(arg0: string, arg1: string, arg2: bigint): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addCourse(arg0, arg1, arg2);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addCourse(arg0, arg1, arg2);
+            return result;
+        }
+    }
+    async addExam(arg0: bigint, arg1: string, arg2: string, arg3: bigint, arg4: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addExam(arg0, arg1, arg2, arg3, arg4);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addExam(arg0, arg1, arg2, arg3, arg4);
+            return result;
+        }
+    }
+    async addFee(arg0: bigint, arg1: number, arg2: string, arg3: string, arg4: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addFee(arg0, arg1, arg2, arg3, arg4);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addFee(arg0, arg1, arg2, arg3, arg4);
+            return result;
+        }
+    }
+    async addGrade(arg0: bigint, arg1: bigint, arg2: number, arg3: string, arg4: string, arg5: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addGrade(arg0, arg1, arg2, arg3, arg4, arg5);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addGrade(arg0, arg1, arg2, arg3, arg4, arg5);
+            return result;
+        }
+    }
+    async addNotification(arg0: string, arg1: string, arg2: string, arg3: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addNotification(arg0, arg1, arg2, arg3);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addNotification(arg0, arg1, arg2, arg3);
+            return result;
+        }
+    }
+    async addStudent(arg0: string, arg1: string, arg2: string, arg3: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addStudent(arg0, arg1, arg2, arg3);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addStudent(arg0, arg1, arg2, arg3);
+            return result;
+        }
+    }
+    async addTeacher(arg0: string, arg1: string, arg2: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addTeacher(arg0, arg1, arg2);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addTeacher(arg0, arg1, arg2);
+            return result;
+        }
+    }
+    async addTimetableEntry(arg0: bigint, arg1: bigint, arg2: string, arg3: string, arg4: string, arg5: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addTimetableEntry(arg0, arg1, arg2, arg3, arg4, arg5);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addTimetableEntry(arg0, arg1, arg2, arg3, arg4, arg5);
+            return result;
+        }
+    }
     async assignCallerUserRole(arg0: Principal, arg1: UserRole): Promise<void> {
         if (this.processError) {
             try {
@@ -232,18 +564,612 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async borrowBook(arg0: bigint, arg1: bigint, arg2: string, arg3: string): Promise<bigint | null> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.borrowBook(arg0, arg1, arg2, arg3);
+                return from_candid_opt_n7(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.borrowBook(arg0, arg1, arg2, arg3);
+            return from_candid_opt_n7(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async deleteBook(arg0: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.deleteBook(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.deleteBook(arg0);
+            return result;
+        }
+    }
+    async deleteCourse(arg0: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.deleteCourse(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.deleteCourse(arg0);
+            return result;
+        }
+    }
+    async deleteExam(arg0: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.deleteExam(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.deleteExam(arg0);
+            return result;
+        }
+    }
+    async deleteFee(arg0: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.deleteFee(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.deleteFee(arg0);
+            return result;
+        }
+    }
+    async deleteGrade(arg0: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.deleteGrade(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.deleteGrade(arg0);
+            return result;
+        }
+    }
+    async deleteStudent(arg0: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.deleteStudent(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.deleteStudent(arg0);
+            return result;
+        }
+    }
+    async deleteTeacher(arg0: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.deleteTeacher(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.deleteTeacher(arg0);
+            return result;
+        }
+    }
+    async deleteTimetableEntry(arg0: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.deleteTimetableEntry(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.deleteTimetableEntry(arg0);
+            return result;
+        }
+    }
+    async enrollStudentInCourse(arg0: bigint, arg1: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.enrollStudentInCourse(arg0, arg1);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.enrollStudentInCourse(arg0, arg1);
+            return result;
+        }
+    }
+    async getAnnouncements(): Promise<Array<Announcement>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getAnnouncements();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getAnnouncements();
+            return result;
+        }
+    }
+    async getAssignmentSubmissions(arg0: bigint): Promise<Array<AssignmentSubmission>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getAssignmentSubmissions(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getAssignmentSubmissions(arg0);
+            return result;
+        }
+    }
+    async getAssignments(): Promise<Array<Assignment>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getAssignments();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getAssignments();
+            return result;
+        }
+    }
+    async getAttendance(): Promise<Array<AttendanceRecord>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getAttendance();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getAttendance();
+            return result;
+        }
+    }
+    async getBooks(): Promise<Array<Book>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getBooks();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getBooks();
+            return result;
+        }
+    }
+    async getBorrowRecords(): Promise<Array<BorrowRecord>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getBorrowRecords();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getBorrowRecords();
+            return result;
+        }
+    }
+    async getCallerUserProfile(): Promise<UserProfile | null> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getCallerUserProfile();
+                return from_candid_opt_n10(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getCallerUserProfile();
+            return from_candid_opt_n10(this._uploadFile, this._downloadFile, result);
+        }
+    }
     async getCallerUserRole(): Promise<UserRole> {
         if (this.processError) {
             try {
                 const result = await this.actor.getCallerUserRole();
-                return from_candid_UserRole_n10(this._uploadFile, this._downloadFile, result);
+                return from_candid_UserRole_n13(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getCallerUserRole();
-            return from_candid_UserRole_n10(this._uploadFile, this._downloadFile, result);
+            return from_candid_UserRole_n13(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getCourseAssignments(arg0: bigint): Promise<Array<Assignment>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getCourseAssignments(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getCourseAssignments(arg0);
+            return result;
+        }
+    }
+    async getCourseExams(arg0: bigint): Promise<Array<Exam>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getCourseExams(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getCourseExams(arg0);
+            return result;
+        }
+    }
+    async getCourseGrades(arg0: bigint): Promise<Array<Grade>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getCourseGrades(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getCourseGrades(arg0);
+            return result;
+        }
+    }
+    async getCourseStudents(arg0: bigint): Promise<Array<Student>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getCourseStudents(arg0);
+                return from_candid_vec_n15(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getCourseStudents(arg0);
+            return from_candid_vec_n15(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getCourseTimetable(arg0: bigint): Promise<Array<TimetableEntry>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getCourseTimetable(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getCourseTimetable(arg0);
+            return result;
+        }
+    }
+    async getCourses(): Promise<Array<Course>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getCourses();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getCourses();
+            return result;
+        }
+    }
+    async getDashboardStats(): Promise<{
+        totalStudents: bigint;
+        totalTeachers: bigint;
+        totalBooks: bigint;
+        totalCourses: bigint;
+        activeBorrows: bigint;
+    }> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getDashboardStats();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getDashboardStats();
+            return result;
+        }
+    }
+    async getExams(): Promise<Array<Exam>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getExams();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getExams();
+            return result;
+        }
+    }
+    async getFees(): Promise<Array<Fee>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getFees();
+                return from_candid_vec_n19(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getFees();
+            return from_candid_vec_n19(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getGrades(): Promise<Array<Grade>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getGrades();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getGrades();
+            return result;
+        }
+    }
+    async getNotifications(): Promise<Array<Notification>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getNotifications();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getNotifications();
+            return result;
+        }
+    }
+    async getNotificationsByRole(arg0: string): Promise<Array<Notification>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getNotificationsByRole(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getNotificationsByRole(arg0);
+            return result;
+        }
+    }
+    async getStudent(arg0: bigint): Promise<Student | null> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getStudent(arg0);
+                return from_candid_opt_n22(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getStudent(arg0);
+            return from_candid_opt_n22(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getStudentAttendance(arg0: bigint): Promise<Array<AttendanceRecord>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getStudentAttendance(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getStudentAttendance(arg0);
+            return result;
+        }
+    }
+    async getStudentBorrows(arg0: bigint): Promise<Array<BorrowRecord>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getStudentBorrows(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getStudentBorrows(arg0);
+            return result;
+        }
+    }
+    async getStudentCourses(arg0: bigint): Promise<Array<Course>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getStudentCourses(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getStudentCourses(arg0);
+            return result;
+        }
+    }
+    async getStudentFees(arg0: bigint): Promise<Array<Fee>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getStudentFees(arg0);
+                return from_candid_vec_n19(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getStudentFees(arg0);
+            return from_candid_vec_n19(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getStudentGrades(arg0: bigint): Promise<Array<Grade>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getStudentGrades(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getStudentGrades(arg0);
+            return result;
+        }
+    }
+    async getStudentSubmissions(arg0: bigint): Promise<Array<AssignmentSubmission>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getStudentSubmissions(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getStudentSubmissions(arg0);
+            return result;
+        }
+    }
+    async getStudents(): Promise<Array<Student>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getStudents();
+                return from_candid_vec_n15(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getStudents();
+            return from_candid_vec_n15(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getSubmissions(): Promise<Array<AssignmentSubmission>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getSubmissions();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getSubmissions();
+            return result;
+        }
+    }
+    async getTeacher(arg0: bigint): Promise<Teacher | null> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getTeacher(arg0);
+                return from_candid_opt_n23(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getTeacher(arg0);
+            return from_candid_opt_n23(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getTeachers(): Promise<Array<Teacher>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getTeachers();
+                return from_candid_vec_n26(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getTeachers();
+            return from_candid_vec_n26(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getTimetable(): Promise<Array<TimetableEntry>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getTimetable();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getTimetable();
+            return result;
+        }
+    }
+    async getUserProfile(arg0: Principal): Promise<UserProfile | null> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getUserProfile(arg0);
+                return from_candid_opt_n10(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getUserProfile(arg0);
+            return from_candid_opt_n10(this._uploadFile, this._downloadFile, result);
         }
     }
     async isCallerAdmin(): Promise<boolean> {
@@ -260,18 +1186,241 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async markAttendance(arg0: bigint, arg1: string, arg2: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.markAttendance(arg0, arg1, arg2);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.markAttendance(arg0, arg1, arg2);
+            return result;
+        }
+    }
+    async markFeePaid(arg0: bigint, arg1: string): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.markFeePaid(arg0, arg1);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.markFeePaid(arg0, arg1);
+            return result;
+        }
+    }
+    async returnBook(arg0: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.returnBook(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.returnBook(arg0);
+            return result;
+        }
+    }
+    async saveCallerUserProfile(arg0: UserProfile): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.saveCallerUserProfile(to_candid_UserProfile_n27(this._uploadFile, this._downloadFile, arg0));
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.saveCallerUserProfile(to_candid_UserProfile_n27(this._uploadFile, this._downloadFile, arg0));
+            return result;
+        }
+    }
+    async submitAssignment(arg0: bigint, arg1: bigint, arg2: string, arg3: string): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.submitAssignment(arg0, arg1, arg2, arg3);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.submitAssignment(arg0, arg1, arg2, arg3);
+            return result;
+        }
+    }
+    async updateGrade(arg0: bigint, arg1: bigint, arg2: bigint, arg3: number, arg4: string, arg5: string, arg6: string): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.updateGrade(arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.updateGrade(arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+            return result;
+        }
+    }
+    async updateStudent(arg0: bigint, arg1: string, arg2: string, arg3: string, arg4: string): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.updateStudent(arg0, arg1, arg2, arg3, arg4);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.updateStudent(arg0, arg1, arg2, arg3, arg4);
+            return result;
+        }
+    }
+    async updateTeacher(arg0: bigint, arg1: string, arg2: string, arg3: string): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.updateTeacher(arg0, arg1, arg2, arg3);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.updateTeacher(arg0, arg1, arg2, arg3);
+            return result;
+        }
+    }
 }
-function from_candid_UserRole_n10(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserRole): UserRole {
-    return from_candid_variant_n11(_uploadFile, _downloadFile, value);
+function from_candid_Fee_n20(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Fee): Fee {
+    return from_candid_record_n21(_uploadFile, _downloadFile, value);
+}
+function from_candid_Student_n16(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Student): Student {
+    return from_candid_record_n17(_uploadFile, _downloadFile, value);
+}
+function from_candid_Teacher_n24(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Teacher): Teacher {
+    return from_candid_record_n25(_uploadFile, _downloadFile, value);
+}
+function from_candid_UserProfile_n11(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserProfile): UserProfile {
+    return from_candid_record_n12(_uploadFile, _downloadFile, value);
+}
+function from_candid_UserRole_n13(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserRole): UserRole {
+    return from_candid_variant_n14(_uploadFile, _downloadFile, value);
 }
 function from_candid__CaffeineStorageRefillResult_n4(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: __CaffeineStorageRefillResult): _CaffeineStorageRefillResult {
     return from_candid_record_n5(_uploadFile, _downloadFile, value);
+}
+function from_candid_opt_n10(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_UserProfile]): UserProfile | null {
+    return value.length === 0 ? null : from_candid_UserProfile_n11(_uploadFile, _downloadFile, value[0]);
+}
+function from_candid_opt_n18(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [string]): string | null {
+    return value.length === 0 ? null : value[0];
+}
+function from_candid_opt_n22(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_Student]): Student | null {
+    return value.length === 0 ? null : from_candid_Student_n16(_uploadFile, _downloadFile, value[0]);
+}
+function from_candid_opt_n23(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_Teacher]): Teacher | null {
+    return value.length === 0 ? null : from_candid_Teacher_n24(_uploadFile, _downloadFile, value[0]);
 }
 function from_candid_opt_n6(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [boolean]): boolean | null {
     return value.length === 0 ? null : value[0];
 }
 function from_candid_opt_n7(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
+}
+function from_candid_record_n12(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    linkedId: [] | [bigint];
+    name: string;
+    role: string;
+}): {
+    linkedId?: bigint;
+    name: string;
+    role: string;
+} {
+    return {
+        linkedId: record_opt_to_undefined(from_candid_opt_n7(_uploadFile, _downloadFile, value.linkedId)),
+        name: value.name,
+        role: value.role
+    };
+}
+function from_candid_record_n17(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    id: bigint;
+    profileImageId: [] | [string];
+    classSection: string;
+    name: string;
+    email: string;
+    grade: string;
+}): {
+    id: bigint;
+    profileImageId?: string;
+    classSection: string;
+    name: string;
+    email: string;
+    grade: string;
+} {
+    return {
+        id: value.id,
+        profileImageId: record_opt_to_undefined(from_candid_opt_n18(_uploadFile, _downloadFile, value.profileImageId)),
+        classSection: value.classSection,
+        name: value.name,
+        email: value.email,
+        grade: value.grade
+    };
+}
+function from_candid_record_n21(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    status: string;
+    studentId: bigint;
+    feeType: string;
+    dueDate: string;
+    paidDate: [] | [string];
+    amount: number;
+    feeId: bigint;
+}): {
+    status: string;
+    studentId: bigint;
+    feeType: string;
+    dueDate: string;
+    paidDate?: string;
+    amount: number;
+    feeId: bigint;
+} {
+    return {
+        status: value.status,
+        studentId: value.studentId,
+        feeType: value.feeType,
+        dueDate: value.dueDate,
+        paidDate: record_opt_to_undefined(from_candid_opt_n18(_uploadFile, _downloadFile, value.paidDate)),
+        amount: value.amount,
+        feeId: value.feeId
+    };
+}
+function from_candid_record_n25(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    id: bigint;
+    profileImageId: [] | [string];
+    subject: string;
+    name: string;
+    email: string;
+}): {
+    id: bigint;
+    profileImageId?: string;
+    subject: string;
+    name: string;
+    email: string;
+} {
+    return {
+        id: value.id,
+        profileImageId: record_opt_to_undefined(from_candid_opt_n18(_uploadFile, _downloadFile, value.profileImageId)),
+        subject: value.subject,
+        name: value.name,
+        email: value.email
+    };
 }
 function from_candid_record_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     success: [] | [boolean];
@@ -285,7 +1434,7 @@ function from_candid_record_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint
         topped_up_amount: record_opt_to_undefined(from_candid_opt_n7(_uploadFile, _downloadFile, value.topped_up_amount))
     };
 }
-function from_candid_variant_n11(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n14(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     admin: null;
 } | {
     user: null;
@@ -293,6 +1442,18 @@ function from_candid_variant_n11(_uploadFile: (file: ExternalBlob) => Promise<Ui
     guest: null;
 }): UserRole {
     return "admin" in value ? UserRole.admin : "user" in value ? UserRole.user : "guest" in value ? UserRole.guest : value;
+}
+function from_candid_vec_n15(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Student>): Array<Student> {
+    return value.map((x)=>from_candid_Student_n16(_uploadFile, _downloadFile, x));
+}
+function from_candid_vec_n19(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Fee>): Array<Fee> {
+    return value.map((x)=>from_candid_Fee_n20(_uploadFile, _downloadFile, x));
+}
+function from_candid_vec_n26(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Teacher>): Array<Teacher> {
+    return value.map((x)=>from_candid_Teacher_n24(_uploadFile, _downloadFile, x));
+}
+function to_candid_UserProfile_n27(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserProfile): _UserProfile {
+    return to_candid_record_n28(_uploadFile, _downloadFile, value);
 }
 function to_candid_UserRole_n8(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): _UserRole {
     return to_candid_variant_n9(_uploadFile, _downloadFile, value);
@@ -302,6 +1463,21 @@ function to_candid__CaffeineStorageRefillInformation_n2(_uploadFile: (file: Exte
 }
 function to_candid_opt_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _CaffeineStorageRefillInformation | null): [] | [__CaffeineStorageRefillInformation] {
     return value === null ? candid_none() : candid_some(to_candid__CaffeineStorageRefillInformation_n2(_uploadFile, _downloadFile, value));
+}
+function to_candid_record_n28(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    linkedId?: bigint;
+    name: string;
+    role: string;
+}): {
+    linkedId: [] | [bigint];
+    name: string;
+    role: string;
+} {
+    return {
+        linkedId: value.linkedId ? candid_some(value.linkedId) : candid_none(),
+        name: value.name,
+        role: value.role
+    };
 }
 function to_candid_record_n3(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     proposed_top_up_amount?: bigint;

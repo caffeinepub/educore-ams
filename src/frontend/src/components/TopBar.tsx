@@ -1,4 +1,10 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -6,14 +12,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Bell } from "lucide-react";
-
-type Role = "Admin" | "Teacher" | "Student";
+import { Bell, Menu } from "lucide-react";
+import type { Role } from "../App";
+import { useNotifications } from "../hooks/useQueries";
 
 interface TopBarProps {
   role: Role;
   onRoleChange: (role: Role) => void;
   pageTitle: string;
+  onMenuToggle: () => void;
 }
 
 const roleColors: Record<Role, string> = {
@@ -28,22 +35,102 @@ const roleInitials: Record<Role, string> = {
   Student: "ST",
 };
 
-export default function TopBar({ role, onRoleChange, pageTitle }: TopBarProps) {
-  return (
-    <header className="fixed top-0 right-0 left-60 h-16 bg-white border-b border-border flex items-center px-6 justify-between z-10">
-      <h1 className="text-lg font-semibold text-foreground">{pageTitle}</h1>
+export default function TopBar({
+  role,
+  onRoleChange,
+  pageTitle,
+  onMenuToggle,
+}: TopBarProps) {
+  const { data: notifications } = useNotifications();
+  const notifCount = notifications?.length ?? 0;
 
+  return (
+    <header className="fixed top-0 right-0 left-0 md:left-60 h-16 bg-white border-b border-border flex items-center px-4 md:px-6 justify-between z-30">
       <div className="flex items-center gap-3">
         <button
           type="button"
-          className="p-2 rounded-lg hover:bg-muted transition-colors"
-          data-ocid="topbar.bell.button"
+          className="p-2 rounded-lg hover:bg-muted transition-colors md:hidden"
+          onClick={onMenuToggle}
+          data-ocid="topbar.menu.button"
+          aria-label="Toggle menu"
         >
-          <Bell size={18} className="text-muted-foreground" />
+          <Menu size={18} className="text-muted-foreground" />
         </button>
+        <h1 className="text-base md:text-lg font-semibold text-foreground truncate max-w-[160px] md:max-w-none">
+          {pageTitle}
+        </h1>
+      </div>
+
+      <div className="flex items-center gap-2 md:gap-3">
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className="relative p-2 rounded-lg hover:bg-muted transition-colors"
+              data-ocid="topbar.bell.button"
+            >
+              <Bell size={18} className="text-muted-foreground" />
+              {notifCount > 0 && (
+                <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-[10px] bg-blue-600 text-white hover:bg-blue-600">
+                  {notifCount > 9 ? "9+" : notifCount}
+                </Badge>
+              )}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            className="w-80 p-0"
+            align="end"
+            data-ocid="topbar.notifications.popover"
+          >
+            <div className="px-4 py-3 border-b border-border">
+              <p className="font-semibold text-sm">Notifications</p>
+              <p className="text-xs text-muted-foreground">
+                {notifCount} total
+              </p>
+            </div>
+            <div className="divide-y divide-border max-h-72 overflow-y-auto">
+              {!notifications || notifications.length === 0 ? (
+                <div className="py-6 text-center text-muted-foreground text-sm">
+                  No notifications
+                </div>
+              ) : (
+                notifications.slice(0, 5).map((n, i) => (
+                  <div
+                    key={String(n.notificationId)}
+                    className="px-4 py-3"
+                    data-ocid={`topbar.notification.item.${i + 1}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">
+                          {n.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                          {n.message}
+                        </p>
+                      </div>
+                      <Badge
+                        variant="secondary"
+                        className="text-[10px] flex-shrink-0"
+                      >
+                        {n.targetRole}
+                      </Badge>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      {n.createdAt}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
 
         <Select value={role} onValueChange={(v) => onRoleChange(v as Role)}>
-          <SelectTrigger className="w-36" data-ocid="topbar.role.select">
+          <SelectTrigger
+            className="w-28 md:w-36"
+            data-ocid="topbar.role.select"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -53,7 +140,7 @@ export default function TopBar({ role, onRoleChange, pageTitle }: TopBarProps) {
           </SelectContent>
         </Select>
 
-        <Avatar className="h-8 w-8">
+        <Avatar className="h-8 w-8 flex-shrink-0">
           <AvatarFallback
             className={`text-xs font-semibold ${roleColors[role]}`}
           >
