@@ -24,6 +24,13 @@ export const UserRole = IDL.Variant({
   'user' : IDL.Null,
   'guest' : IDL.Null,
 });
+export const ShoppingItem = IDL.Record({
+  'productName' : IDL.Text,
+  'currency' : IDL.Text,
+  'quantity' : IDL.Nat,
+  'priceInCents' : IDL.Nat,
+  'productDescription' : IDL.Text,
+});
 export const Announcement = IDL.Record({
   'title' : IDL.Text,
   'content' : IDL.Text,
@@ -180,15 +187,26 @@ export const Notification = IDL.Record({
   'targetRole' : IDL.Text,
   'notificationId' : IDL.Nat,
 });
-export const SchoolSettings = IDL.Record({
+export const PublicSchoolSettings = IDL.Record({
+  'primaryColor' : IDL.Text,
   'termStartDate' : IDL.Int,
+  'accentColor' : IDL.Text,
   'termEndDate' : IDL.Int,
   'academicYear' : IDL.Text,
+  'logoUrl' : IDL.Text,
   'currentTerm' : IDL.Text,
+  'stripePublishableKey' : IDL.Text,
   'address' : IDL.Text,
   'principalName' : IDL.Text,
   'phone' : IDL.Text,
   'schoolName' : IDL.Text,
+});
+export const StripeSessionStatus = IDL.Variant({
+  'completed' : IDL.Record({
+    'userPrincipal' : IDL.Opt(IDL.Text),
+    'response' : IDL.Text,
+  }),
+  'failed' : IDL.Record({ 'error' : IDL.Text }),
 });
 export const Teacher = IDL.Record({
   'id' : IDL.Nat,
@@ -196,6 +214,52 @@ export const Teacher = IDL.Record({
   'subject' : IDL.Text,
   'name' : IDL.Text,
   'email' : IDL.Text,
+});
+export const PaymentConfig = IDL.Record({
+  'stripeSecretKey' : IDL.Text,
+  'stripePublishableKey' : IDL.Text,
+});
+export const BrandingSettings = IDL.Record({
+  'primaryColor' : IDL.Text,
+  'accentColor' : IDL.Text,
+  'logoUrl' : IDL.Text,
+});
+export const SchoolSettings = IDL.Record({
+  'primaryColor' : IDL.Text,
+  'termStartDate' : IDL.Int,
+  'accentColor' : IDL.Text,
+  'stripeSecretKey' : IDL.Text,
+  'termEndDate' : IDL.Int,
+  'academicYear' : IDL.Text,
+  'logoUrl' : IDL.Text,
+  'currentTerm' : IDL.Text,
+  'stripePublishableKey' : IDL.Text,
+  'address' : IDL.Text,
+  'principalName' : IDL.Text,
+  'phone' : IDL.Text,
+  'schoolName' : IDL.Text,
+});
+export const StripeConfiguration = IDL.Record({
+  'allowedCountries' : IDL.Vec(IDL.Text),
+  'secretKey' : IDL.Text,
+});
+export const http_header = IDL.Record({
+  'value' : IDL.Text,
+  'name' : IDL.Text,
+});
+export const http_request_result = IDL.Record({
+  'status' : IDL.Nat,
+  'body' : IDL.Vec(IDL.Nat8),
+  'headers' : IDL.Vec(http_header),
+});
+export const TransformationInput = IDL.Record({
+  'context' : IDL.Vec(IDL.Nat8),
+  'response' : http_request_result,
+});
+export const TransformationOutput = IDL.Record({
+  'status' : IDL.Nat,
+  'body' : IDL.Vec(IDL.Nat8),
+  'headers' : IDL.Vec(http_header),
 });
 
 export const idlService = IDL.Service({
@@ -324,6 +388,11 @@ export const idlService = IDL.Service({
       [IDL.Opt(IDL.Nat)],
       [],
     ),
+  'createCheckoutSession' : IDL.Func(
+      [IDL.Vec(ShoppingItem), IDL.Text, IDL.Text],
+      [IDL.Text],
+      [],
+    ),
   'deleteBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'deleteCourse' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'deleteDisciplinaryRecord' : IDL.Func([IDL.Nat], [IDL.Bool], []),
@@ -398,7 +467,12 @@ export const idlService = IDL.Service({
       [IDL.Vec(Notification)],
       ['query'],
     ),
-  'getSchoolSettings' : IDL.Func([], [IDL.Opt(SchoolSettings)], ['query']),
+  'getSchoolSettings' : IDL.Func(
+      [],
+      [IDL.Opt(PublicSchoolSettings)],
+      ['query'],
+    ),
+  'getStripeSessionStatus' : IDL.Func([IDL.Text], [StripeSessionStatus], []),
   'getStudent' : IDL.Func([IDL.Nat], [IDL.Opt(Student)], ['query']),
   'getStudentAttendance' : IDL.Func(
       [IDL.Nat],
@@ -431,21 +505,30 @@ export const idlService = IDL.Service({
       ['query'],
     ),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+  'isStripeConfigured' : IDL.Func([], [IDL.Bool], ['query']),
   'markAttendance' : IDL.Func([IDL.Nat, IDL.Text, IDL.Text], [IDL.Nat], []),
   'markFeePaid' : IDL.Func([IDL.Nat, IDL.Text], [IDL.Bool], []),
   'markMessageRead' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'returnBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+  'savePaymentConfig' : IDL.Func([PaymentConfig], [], []),
+  'saveSchoolBranding' : IDL.Func([BrandingSettings], [], []),
   'saveSchoolSettings' : IDL.Func([SchoolSettings], [], []),
   'sendMessage' : IDL.Func(
       [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
       [IDL.Nat],
       [],
     ),
+  'setStripeConfiguration' : IDL.Func([StripeConfiguration], [], []),
   'submitAssignment' : IDL.Func(
       [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
       [IDL.Nat],
       [],
+    ),
+  'transform' : IDL.Func(
+      [TransformationInput],
+      [TransformationOutput],
+      ['query'],
     ),
   'updateGrade' : IDL.Func(
       [IDL.Nat, IDL.Nat, IDL.Nat, IDL.Float64, IDL.Text, IDL.Text, IDL.Text],
@@ -482,6 +565,13 @@ export const idlFactory = ({ IDL }) => {
     'admin' : IDL.Null,
     'user' : IDL.Null,
     'guest' : IDL.Null,
+  });
+  const ShoppingItem = IDL.Record({
+    'productName' : IDL.Text,
+    'currency' : IDL.Text,
+    'quantity' : IDL.Nat,
+    'priceInCents' : IDL.Nat,
+    'productDescription' : IDL.Text,
   });
   const Announcement = IDL.Record({
     'title' : IDL.Text,
@@ -639,15 +729,26 @@ export const idlFactory = ({ IDL }) => {
     'targetRole' : IDL.Text,
     'notificationId' : IDL.Nat,
   });
-  const SchoolSettings = IDL.Record({
+  const PublicSchoolSettings = IDL.Record({
+    'primaryColor' : IDL.Text,
     'termStartDate' : IDL.Int,
+    'accentColor' : IDL.Text,
     'termEndDate' : IDL.Int,
     'academicYear' : IDL.Text,
+    'logoUrl' : IDL.Text,
     'currentTerm' : IDL.Text,
+    'stripePublishableKey' : IDL.Text,
     'address' : IDL.Text,
     'principalName' : IDL.Text,
     'phone' : IDL.Text,
     'schoolName' : IDL.Text,
+  });
+  const StripeSessionStatus = IDL.Variant({
+    'completed' : IDL.Record({
+      'userPrincipal' : IDL.Opt(IDL.Text),
+      'response' : IDL.Text,
+    }),
+    'failed' : IDL.Record({ 'error' : IDL.Text }),
   });
   const Teacher = IDL.Record({
     'id' : IDL.Nat,
@@ -655,6 +756,49 @@ export const idlFactory = ({ IDL }) => {
     'subject' : IDL.Text,
     'name' : IDL.Text,
     'email' : IDL.Text,
+  });
+  const PaymentConfig = IDL.Record({
+    'stripeSecretKey' : IDL.Text,
+    'stripePublishableKey' : IDL.Text,
+  });
+  const BrandingSettings = IDL.Record({
+    'primaryColor' : IDL.Text,
+    'accentColor' : IDL.Text,
+    'logoUrl' : IDL.Text,
+  });
+  const SchoolSettings = IDL.Record({
+    'primaryColor' : IDL.Text,
+    'termStartDate' : IDL.Int,
+    'accentColor' : IDL.Text,
+    'stripeSecretKey' : IDL.Text,
+    'termEndDate' : IDL.Int,
+    'academicYear' : IDL.Text,
+    'logoUrl' : IDL.Text,
+    'currentTerm' : IDL.Text,
+    'stripePublishableKey' : IDL.Text,
+    'address' : IDL.Text,
+    'principalName' : IDL.Text,
+    'phone' : IDL.Text,
+    'schoolName' : IDL.Text,
+  });
+  const StripeConfiguration = IDL.Record({
+    'allowedCountries' : IDL.Vec(IDL.Text),
+    'secretKey' : IDL.Text,
+  });
+  const http_header = IDL.Record({ 'value' : IDL.Text, 'name' : IDL.Text });
+  const http_request_result = IDL.Record({
+    'status' : IDL.Nat,
+    'body' : IDL.Vec(IDL.Nat8),
+    'headers' : IDL.Vec(http_header),
+  });
+  const TransformationInput = IDL.Record({
+    'context' : IDL.Vec(IDL.Nat8),
+    'response' : http_request_result,
+  });
+  const TransformationOutput = IDL.Record({
+    'status' : IDL.Nat,
+    'body' : IDL.Vec(IDL.Nat8),
+    'headers' : IDL.Vec(http_header),
   });
   
   return IDL.Service({
@@ -787,6 +931,11 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(IDL.Nat)],
         [],
       ),
+    'createCheckoutSession' : IDL.Func(
+        [IDL.Vec(ShoppingItem), IDL.Text, IDL.Text],
+        [IDL.Text],
+        [],
+      ),
     'deleteBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'deleteCourse' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'deleteDisciplinaryRecord' : IDL.Func([IDL.Nat], [IDL.Bool], []),
@@ -861,7 +1010,12 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Vec(Notification)],
         ['query'],
       ),
-    'getSchoolSettings' : IDL.Func([], [IDL.Opt(SchoolSettings)], ['query']),
+    'getSchoolSettings' : IDL.Func(
+        [],
+        [IDL.Opt(PublicSchoolSettings)],
+        ['query'],
+      ),
+    'getStripeSessionStatus' : IDL.Func([IDL.Text], [StripeSessionStatus], []),
     'getStudent' : IDL.Func([IDL.Nat], [IDL.Opt(Student)], ['query']),
     'getStudentAttendance' : IDL.Func(
         [IDL.Nat],
@@ -898,21 +1052,30 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+    'isStripeConfigured' : IDL.Func([], [IDL.Bool], ['query']),
     'markAttendance' : IDL.Func([IDL.Nat, IDL.Text, IDL.Text], [IDL.Nat], []),
     'markFeePaid' : IDL.Func([IDL.Nat, IDL.Text], [IDL.Bool], []),
     'markMessageRead' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'returnBook' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+    'savePaymentConfig' : IDL.Func([PaymentConfig], [], []),
+    'saveSchoolBranding' : IDL.Func([BrandingSettings], [], []),
     'saveSchoolSettings' : IDL.Func([SchoolSettings], [], []),
     'sendMessage' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [IDL.Nat],
         [],
       ),
+    'setStripeConfiguration' : IDL.Func([StripeConfiguration], [], []),
     'submitAssignment' : IDL.Func(
         [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text],
         [IDL.Nat],
         [],
+      ),
+    'transform' : IDL.Func(
+        [TransformationInput],
+        [TransformationOutput],
+        ['query'],
       ),
     'updateGrade' : IDL.Func(
         [IDL.Nat, IDL.Nat, IDL.Nat, IDL.Float64, IDL.Text, IDL.Text, IDL.Text],

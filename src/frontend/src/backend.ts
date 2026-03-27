@@ -89,10 +89,6 @@ export class ExternalBlob {
         return this;
     }
 }
-export interface _CaffeineStorageRefillResult {
-    success?: boolean;
-    topped_up_amount?: bigint;
-}
 export interface SchoolEvent {
     id: bigint;
     title: string;
@@ -101,27 +97,42 @@ export interface SchoolEvent {
     eventDate: bigint;
     eventType: Variant_exam_meeting_holiday_activity;
 }
-export interface _CaffeineStorageRefillInformation {
-    proposed_top_up_amount?: bigint;
+export interface TransformationOutput {
+    status: bigint;
+    body: Uint8Array;
+    headers: Array<http_header>;
 }
-export interface SchoolSettings {
+export interface PublicSchoolSettings {
+    primaryColor: string;
     termStartDate: bigint;
+    accentColor: string;
     termEndDate: bigint;
     academicYear: string;
+    logoUrl: string;
     currentTerm: string;
+    stripePublishableKey: string;
     address: string;
     principalName: string;
     phone: string;
     schoolName: string;
 }
-export interface Fee {
-    status: string;
-    studentId: bigint;
-    feeType: string;
-    dueDate: string;
-    paidDate?: string;
-    amount: number;
-    feeId: bigint;
+export interface _CaffeineStorageRefillInformation {
+    proposed_top_up_amount?: bigint;
+}
+export interface SchoolSettings {
+    primaryColor: string;
+    termStartDate: bigint;
+    accentColor: string;
+    stripeSecretKey: string;
+    termEndDate: bigint;
+    academicYear: string;
+    logoUrl: string;
+    currentTerm: string;
+    stripePublishableKey: string;
+    address: string;
+    principalName: string;
+    phone: string;
+    schoolName: string;
 }
 export interface TimetableEntry {
     startTime: string;
@@ -142,21 +153,6 @@ export interface Teacher {
     subject: string;
     name: string;
     email: string;
-}
-export interface Book {
-    id: bigint;
-    title: string;
-    availableCopies: bigint;
-    isbn: string;
-    author: string;
-    totalCopies: bigint;
-}
-export interface AssignmentSubmission {
-    studentId: bigint;
-    note: string;
-    submittedAt: string;
-    assignmentId: bigint;
-    submissionId: bigint;
 }
 export interface Course {
     title: string;
@@ -183,12 +179,9 @@ export interface DisciplinaryRecord {
     incidentDate: bigint;
     incidentType: Variant_warning_counseling_expulsion_suspension;
 }
-export interface Notification {
-    title: string;
-    createdAt: string;
-    message: string;
-    targetRole: string;
-    notificationId: bigint;
+export interface TransformationInput {
+    context: Uint8Array;
+    response: http_request_result;
 }
 export interface StudyMaterial {
     id: bigint;
@@ -199,15 +192,6 @@ export interface StudyMaterial {
     courseId: bigint;
     uploadedAt: bigint;
     uploadedBy: bigint;
-}
-export interface Message {
-    id: bigint;
-    subject: string;
-    body: string;
-    isRead: boolean;
-    sentAt: bigint;
-    toRole: string;
-    fromRole: string;
 }
 export interface Exam {
     totalMarks: bigint;
@@ -224,6 +208,22 @@ export interface BorrowRecord {
     borrowId: bigint;
     returnDate: string;
     returned: boolean;
+}
+export type StripeSessionStatus = {
+    __kind__: "completed";
+    completed: {
+        userPrincipal?: string;
+        response: string;
+    };
+} | {
+    __kind__: "failed";
+    failed: {
+        error: string;
+    };
+};
+export interface StripeConfiguration {
+    allowedCountries: Array<string>;
+    secretKey: string;
 }
 export interface AttendanceRecord {
     status: string;
@@ -245,10 +245,14 @@ export interface Announcement {
     courseId: bigint;
     announcementId: bigint;
 }
-export interface UserProfile {
-    linkedId?: bigint;
-    name: string;
-    role: string;
+export interface PaymentConfig {
+    stripeSecretKey: string;
+    stripePublishableKey: string;
+}
+export interface BrandingSettings {
+    primaryColor: string;
+    accentColor: string;
+    logoUrl: string;
 }
 export interface Student {
     id: bigint;
@@ -257,6 +261,71 @@ export interface Student {
     name: string;
     email: string;
     grade: string;
+}
+export interface Fee {
+    status: string;
+    studentId: bigint;
+    feeType: string;
+    dueDate: string;
+    paidDate?: string;
+    amount: number;
+    feeId: bigint;
+}
+export interface Book {
+    id: bigint;
+    title: string;
+    availableCopies: bigint;
+    isbn: string;
+    author: string;
+    totalCopies: bigint;
+}
+export interface AssignmentSubmission {
+    studentId: bigint;
+    note: string;
+    submittedAt: string;
+    assignmentId: bigint;
+    submissionId: bigint;
+}
+export interface http_header {
+    value: string;
+    name: string;
+}
+export interface http_request_result {
+    status: bigint;
+    body: Uint8Array;
+    headers: Array<http_header>;
+}
+export interface ShoppingItem {
+    productName: string;
+    currency: string;
+    quantity: bigint;
+    priceInCents: bigint;
+    productDescription: string;
+}
+export interface Notification {
+    title: string;
+    createdAt: string;
+    message: string;
+    targetRole: string;
+    notificationId: bigint;
+}
+export interface Message {
+    id: bigint;
+    subject: string;
+    body: string;
+    isRead: boolean;
+    sentAt: bigint;
+    toRole: string;
+    fromRole: string;
+}
+export interface UserProfile {
+    linkedId?: bigint;
+    name: string;
+    role: string;
+}
+export interface _CaffeineStorageRefillResult {
+    success?: boolean;
+    topped_up_amount?: bigint;
 }
 export enum UserRole {
     admin = "admin",
@@ -305,6 +374,7 @@ export interface backendInterface {
     addTimetableEntry(courseId: bigint, teacherId: bigint, dayOfWeek: string, startTime: string, endTime: string, room: string): Promise<bigint>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     borrowBook(studentId: bigint, bookId: bigint, borrowDate: string, returnDate: string): Promise<bigint | null>;
+    createCheckoutSession(items: Array<ShoppingItem>, successUrl: string, cancelUrl: string): Promise<string>;
     deleteBook(id: bigint): Promise<boolean>;
     deleteCourse(id: bigint): Promise<boolean>;
     deleteDisciplinaryRecord(id: bigint): Promise<boolean>;
@@ -349,7 +419,8 @@ export interface backendInterface {
     getMessagesByRole(role: string): Promise<Array<Message>>;
     getNotifications(): Promise<Array<Notification>>;
     getNotificationsByRole(role: string): Promise<Array<Notification>>;
-    getSchoolSettings(): Promise<SchoolSettings | null>;
+    getSchoolSettings(): Promise<PublicSchoolSettings | null>;
+    getStripeSessionStatus(sessionId: string): Promise<StripeSessionStatus>;
     getStudent(id: bigint): Promise<Student | null>;
     getStudentAttendance(studentId: bigint): Promise<Array<AttendanceRecord>>;
     getStudentBorrows(studentId: bigint): Promise<Array<BorrowRecord>>;
@@ -366,19 +437,24 @@ export interface backendInterface {
     getTimetable(): Promise<Array<TimetableEntry>>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    isStripeConfigured(): Promise<boolean>;
     markAttendance(studentId: bigint, classDate: string, status: string): Promise<bigint>;
     markFeePaid(feeId: bigint, paidDate: string): Promise<boolean>;
     markMessageRead(id: bigint): Promise<boolean>;
     returnBook(borrowId: bigint): Promise<boolean>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
+    savePaymentConfig(config: PaymentConfig): Promise<void>;
+    saveSchoolBranding(branding: BrandingSettings): Promise<void>;
     saveSchoolSettings(settings: SchoolSettings): Promise<void>;
     sendMessage(fromRole: string, toRole: string, subject: string, body: string): Promise<bigint>;
+    setStripeConfiguration(config: StripeConfiguration): Promise<void>;
     submitAssignment(assignmentId: bigint, studentId: bigint, submittedAt: string, note: string): Promise<bigint>;
+    transform(input: TransformationInput): Promise<TransformationOutput>;
     updateGrade(gradeId: bigint, studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<boolean>;
     updateStudent(id: bigint, name: string, email: string, grade: string, classSection: string): Promise<boolean>;
     updateTeacher(id: bigint, name: string, email: string, subject: string): Promise<boolean>;
 }
-import type { DisciplinaryRecord as _DisciplinaryRecord, Fee as _Fee, SchoolEvent as _SchoolEvent, SchoolSettings as _SchoolSettings, Student as _Student, StudyMaterial as _StudyMaterial, Teacher as _Teacher, UserProfile as _UserProfile, UserRole as _UserRole, _CaffeineStorageRefillInformation as __CaffeineStorageRefillInformation, _CaffeineStorageRefillResult as __CaffeineStorageRefillResult } from "./declarations/backend.did.d.ts";
+import type { DisciplinaryRecord as _DisciplinaryRecord, Fee as _Fee, PublicSchoolSettings as _PublicSchoolSettings, SchoolEvent as _SchoolEvent, StripeSessionStatus as _StripeSessionStatus, Student as _Student, StudyMaterial as _StudyMaterial, Teacher as _Teacher, UserProfile as _UserProfile, UserRole as _UserRole, _CaffeineStorageRefillInformation as __CaffeineStorageRefillInformation, _CaffeineStorageRefillResult as __CaffeineStorageRefillResult } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
     async _caffeineStorageBlobIsLive(arg0: Uint8Array): Promise<boolean> {
@@ -701,6 +777,20 @@ export class Backend implements backendInterface {
         } else {
             const result = await this.actor.borrowBook(arg0, arg1, arg2, arg3);
             return from_candid_opt_n7(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async createCheckoutSession(arg0: Array<ShoppingItem>, arg1: string, arg2: string): Promise<string> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.createCheckoutSession(arg0, arg1, arg2);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.createCheckoutSession(arg0, arg1, arg2);
+            return result;
         }
     }
     async deleteBook(arg0: bigint): Promise<boolean> {
@@ -1241,7 +1331,7 @@ export class Backend implements backendInterface {
             return result;
         }
     }
-    async getSchoolSettings(): Promise<SchoolSettings | null> {
+    async getSchoolSettings(): Promise<PublicSchoolSettings | null> {
         if (this.processError) {
             try {
                 const result = await this.actor.getSchoolSettings();
@@ -1255,18 +1345,32 @@ export class Backend implements backendInterface {
             return from_candid_opt_n37(this._uploadFile, this._downloadFile, result);
         }
     }
+    async getStripeSessionStatus(arg0: string): Promise<StripeSessionStatus> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getStripeSessionStatus(arg0);
+                return from_candid_StripeSessionStatus_n38(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getStripeSessionStatus(arg0);
+            return from_candid_StripeSessionStatus_n38(this._uploadFile, this._downloadFile, result);
+        }
+    }
     async getStudent(arg0: bigint): Promise<Student | null> {
         if (this.processError) {
             try {
                 const result = await this.actor.getStudent(arg0);
-                return from_candid_opt_n38(this._uploadFile, this._downloadFile, result);
+                return from_candid_opt_n41(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getStudent(arg0);
-            return from_candid_opt_n38(this._uploadFile, this._downloadFile, result);
+            return from_candid_opt_n41(this._uploadFile, this._downloadFile, result);
         }
     }
     async getStudentAttendance(arg0: bigint): Promise<Array<AttendanceRecord>> {
@@ -1413,28 +1517,28 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.getTeacher(arg0);
-                return from_candid_opt_n39(this._uploadFile, this._downloadFile, result);
+                return from_candid_opt_n42(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getTeacher(arg0);
-            return from_candid_opt_n39(this._uploadFile, this._downloadFile, result);
+            return from_candid_opt_n42(this._uploadFile, this._downloadFile, result);
         }
     }
     async getTeachers(): Promise<Array<Teacher>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getTeachers();
-                return from_candid_vec_n42(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n45(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getTeachers();
-            return from_candid_vec_n42(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n45(this._uploadFile, this._downloadFile, result);
         }
     }
     async getTimetable(): Promise<Array<TimetableEntry>> {
@@ -1476,6 +1580,20 @@ export class Backend implements backendInterface {
             }
         } else {
             const result = await this.actor.isCallerAdmin();
+            return result;
+        }
+    }
+    async isStripeConfigured(): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.isStripeConfigured();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.isStripeConfigured();
             return result;
         }
     }
@@ -1538,14 +1656,42 @@ export class Backend implements backendInterface {
     async saveCallerUserProfile(arg0: UserProfile): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.saveCallerUserProfile(to_candid_UserProfile_n43(this._uploadFile, this._downloadFile, arg0));
+                const result = await this.actor.saveCallerUserProfile(to_candid_UserProfile_n46(this._uploadFile, this._downloadFile, arg0));
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.saveCallerUserProfile(to_candid_UserProfile_n43(this._uploadFile, this._downloadFile, arg0));
+            const result = await this.actor.saveCallerUserProfile(to_candid_UserProfile_n46(this._uploadFile, this._downloadFile, arg0));
+            return result;
+        }
+    }
+    async savePaymentConfig(arg0: PaymentConfig): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.savePaymentConfig(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.savePaymentConfig(arg0);
+            return result;
+        }
+    }
+    async saveSchoolBranding(arg0: BrandingSettings): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.saveSchoolBranding(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.saveSchoolBranding(arg0);
             return result;
         }
     }
@@ -1577,6 +1723,20 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async setStripeConfiguration(arg0: StripeConfiguration): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.setStripeConfiguration(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.setStripeConfiguration(arg0);
+            return result;
+        }
+    }
     async submitAssignment(arg0: bigint, arg1: bigint, arg2: string, arg3: string): Promise<bigint> {
         if (this.processError) {
             try {
@@ -1588,6 +1748,20 @@ export class Backend implements backendInterface {
             }
         } else {
             const result = await this.actor.submitAssignment(arg0, arg1, arg2, arg3);
+            return result;
+        }
+    }
+    async transform(arg0: TransformationInput): Promise<TransformationOutput> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.transform(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.transform(arg0);
             return result;
         }
     }
@@ -1643,14 +1817,17 @@ function from_candid_Fee_n35(_uploadFile: (file: ExternalBlob) => Promise<Uint8A
 function from_candid_SchoolEvent_n31(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SchoolEvent): SchoolEvent {
     return from_candid_record_n32(_uploadFile, _downloadFile, value);
 }
+function from_candid_StripeSessionStatus_n38(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _StripeSessionStatus): StripeSessionStatus {
+    return from_candid_variant_n39(_uploadFile, _downloadFile, value);
+}
 function from_candid_Student_n19(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Student): Student {
     return from_candid_record_n20(_uploadFile, _downloadFile, value);
 }
 function from_candid_StudyMaterial_n23(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _StudyMaterial): StudyMaterial {
     return from_candid_record_n24(_uploadFile, _downloadFile, value);
 }
-function from_candid_Teacher_n40(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Teacher): Teacher {
-    return from_candid_record_n41(_uploadFile, _downloadFile, value);
+function from_candid_Teacher_n43(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Teacher): Teacher {
+    return from_candid_record_n44(_uploadFile, _downloadFile, value);
 }
 function from_candid_UserProfile_n14(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserProfile): UserProfile {
     return from_candid_record_n15(_uploadFile, _downloadFile, value);
@@ -1667,14 +1844,14 @@ function from_candid_opt_n13(_uploadFile: (file: ExternalBlob) => Promise<Uint8A
 function from_candid_opt_n21(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [string]): string | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n37(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_SchoolSettings]): SchoolSettings | null {
+function from_candid_opt_n37(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_PublicSchoolSettings]): PublicSchoolSettings | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n38(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_Student]): Student | null {
+function from_candid_opt_n41(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_Student]): Student | null {
     return value.length === 0 ? null : from_candid_Student_n19(_uploadFile, _downloadFile, value[0]);
 }
-function from_candid_opt_n39(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_Teacher]): Teacher | null {
-    return value.length === 0 ? null : from_candid_Teacher_n40(_uploadFile, _downloadFile, value[0]);
+function from_candid_opt_n42(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_Teacher]): Teacher | null {
+    return value.length === 0 ? null : from_candid_Teacher_n43(_uploadFile, _downloadFile, value[0]);
 }
 function from_candid_opt_n6(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [boolean]): boolean | null {
     return value.length === 0 ? null : value[0];
@@ -1856,7 +2033,19 @@ function from_candid_record_n36(_uploadFile: (file: ExternalBlob) => Promise<Uin
         feeId: value.feeId
     };
 }
-function from_candid_record_n41(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n40(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    userPrincipal: [] | [string];
+    response: string;
+}): {
+    userPrincipal?: string;
+    response: string;
+} {
+    return {
+        userPrincipal: record_opt_to_undefined(from_candid_opt_n21(_uploadFile, _downloadFile, value.userPrincipal)),
+        response: value.response
+    };
+}
+function from_candid_record_n44(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: bigint;
     profileImageId: [] | [string];
     subject: string;
@@ -1931,6 +2120,35 @@ function from_candid_variant_n33(_uploadFile: (file: ExternalBlob) => Promise<Ui
 }): Variant_exam_meeting_holiday_activity {
     return "exam" in value ? Variant_exam_meeting_holiday_activity.exam : "meeting" in value ? Variant_exam_meeting_holiday_activity.meeting : "holiday" in value ? Variant_exam_meeting_holiday_activity.holiday : "activity" in value ? Variant_exam_meeting_holiday_activity.activity : value;
 }
+function from_candid_variant_n39(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    completed: {
+        userPrincipal: [] | [string];
+        response: string;
+    };
+} | {
+    failed: {
+        error: string;
+    };
+}): {
+    __kind__: "completed";
+    completed: {
+        userPrincipal?: string;
+        response: string;
+    };
+} | {
+    __kind__: "failed";
+    failed: {
+        error: string;
+    };
+} {
+    return "completed" in value ? {
+        __kind__: "completed",
+        completed: from_candid_record_n40(_uploadFile, _downloadFile, value.completed)
+    } : "failed" in value ? {
+        __kind__: "failed",
+        failed: value.failed
+    } : value;
+}
 function from_candid_vec_n18(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Student>): Array<Student> {
     return value.map((x)=>from_candid_Student_n19(_uploadFile, _downloadFile, x));
 }
@@ -1946,11 +2164,11 @@ function from_candid_vec_n30(_uploadFile: (file: ExternalBlob) => Promise<Uint8A
 function from_candid_vec_n34(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Fee>): Array<Fee> {
     return value.map((x)=>from_candid_Fee_n35(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n42(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Teacher>): Array<Teacher> {
-    return value.map((x)=>from_candid_Teacher_n40(_uploadFile, _downloadFile, x));
+function from_candid_vec_n45(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Teacher>): Array<Teacher> {
+    return value.map((x)=>from_candid_Teacher_n43(_uploadFile, _downloadFile, x));
 }
-function to_candid_UserProfile_n43(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserProfile): _UserProfile {
-    return to_candid_record_n44(_uploadFile, _downloadFile, value);
+function to_candid_UserProfile_n46(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserProfile): _UserProfile {
+    return to_candid_record_n47(_uploadFile, _downloadFile, value);
 }
 function to_candid_UserRole_n11(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): _UserRole {
     return to_candid_variant_n12(_uploadFile, _downloadFile, value);
@@ -1970,7 +2188,7 @@ function to_candid_record_n3(_uploadFile: (file: ExternalBlob) => Promise<Uint8A
         proposed_top_up_amount: value.proposed_top_up_amount ? candid_some(value.proposed_top_up_amount) : candid_none()
     };
 }
-function to_candid_record_n44(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function to_candid_record_n47(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     linkedId?: bigint;
     name: string;
     role: string;

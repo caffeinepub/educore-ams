@@ -266,13 +266,13 @@ export default function ReportCard() {
                   <div>
                     <p className="text-sm text-muted-foreground">Total Fees</p>
                     <p className="font-bold text-lg">
-                      ${totalFees.toLocaleString()}
+                      ₹{totalFees.toLocaleString()}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-muted-foreground">Paid</p>
                     <p className="font-bold text-lg text-emerald-600">
-                      ${paidFees.toLocaleString()}
+                      ₹{paidFees.toLocaleString()}
                     </p>
                   </div>
                   <Badge

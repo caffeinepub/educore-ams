@@ -38,18 +38,24 @@ import {
 } from "@/components/ui/table";
 import {
   CheckCircle,
+  CheckCircle2,
+  CreditCard,
   Download,
   FileSpreadsheet,
   FileText,
+  Loader2,
   Plus,
   Trash2,
+  XCircle,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
   useAddFee,
+  useCreateCheckoutSession,
   useDeleteFee,
   useFees,
+  useIsStripeConfigured,
   useMarkFeePaid,
   useStudents,
 } from "../../hooks/useQueries";
@@ -75,9 +81,11 @@ const FEE_TYPES = [
 export default function Fees() {
   const { data: fees, isLoading } = useFees();
   const { data: students } = useStudents();
+  const { data: stripeConfigured } = useIsStripeConfigured();
   const addMut = useAddFee();
   const deleteMut = useDeleteFee();
   const markPaidMut = useMarkFeePaid();
+  const checkoutMut = useCreateCheckoutSession();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState({
@@ -88,6 +96,7 @@ export default function Fees() {
     dueDate: "",
   });
   const [deleteId, setDeleteId] = useState<bigint | null>(null);
+  const [payingFeeId, setPayingFeeId] = useState<bigint | null>(null);
 
   const totalPaid =
     fees
@@ -133,6 +142,38 @@ export default function Fees() {
     toast.success("Fee marked as paid");
   };
 
+  const handlePayNow = async (fee: {
+    feeId: bigint;
+    feeType: string;
+    amount: number;
+  }) => {
+    if (!stripeConfigured) {
+      toast.error("Please configure Stripe in Settings first");
+      return;
+    }
+    setPayingFeeId(fee.feeId);
+    try {
+      const url = await checkoutMut.mutateAsync({
+        items: [
+          {
+            productName: fee.feeType,
+            productDescription: "School Fee",
+            quantity: 1n,
+            priceInCents: BigInt(Math.round(fee.amount * 100)),
+            currency: "inr",
+          },
+        ],
+        successUrl: window.location.href,
+        cancelUrl: window.location.href,
+      });
+      window.location.href = url as string;
+    } catch {
+      toast.error("Payment failed. Please check your Stripe configuration.");
+    } finally {
+      setPayingFeeId(null);
+    }
+  };
+
   const getExportData = () =>
     (fees ?? []).map((f) => ({
       feeId: String(f.feeId),
@@ -175,6 +216,34 @@ export default function Fees() {
 
   return (
     <div className="space-y-6" data-ocid="fees.page">
+      {/* Payment Status Banner */}
+      <div
+        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border ${
+          stripeConfigured
+            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+            : "bg-amber-50 border-amber-200 text-amber-800"
+        }`}
+        data-ocid="fees.stripe_status.panel"
+      >
+        {stripeConfigured ? (
+          <>
+            <CheckCircle2 size={15} className="text-emerald-600" />
+            <span>
+              Stripe payment gateway is active — students can pay fees online.
+            </span>
+          </>
+        ) : (
+          <>
+            <XCircle size={15} className="text-amber-600" />
+            <span>
+              Stripe is not configured.{" "}
+              <strong>Go to Settings → Payment</strong> to add your API keys and
+              enable online payments.
+            </span>
+          </>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
           {
@@ -190,7 +259,7 @@ export default function Fees() {
             className="rounded-xl border border-border shadow-xs"
           >
             <CardContent className="p-5">
-              <p className="text-2xl font-bold">${value.toLocaleString()}</p>
+              <p className="text-2xl font-bold">₹{value.toLocaleString()}</p>
               <p className={`text-sm font-medium mt-1 ${cls}`}>{label}</p>
             </CardContent>
           </Card>
@@ -267,6 +336,7 @@ export default function Fees() {
                 ) : (
                   fees?.map((f, i) => {
                     const student = students?.find((s) => s.id === f.studentId);
+                    const isPaying = payingFeeId === f.feeId;
                     return (
                       <TableRow
                         key={String(f.feeId)}
@@ -276,7 +346,7 @@ export default function Fees() {
                           {student?.name ?? `#${String(f.studentId)}`}
                         </TableCell>
                         <TableCell>{f.feeType}</TableCell>
-                        <TableCell>${f.amount.toLocaleString()}</TableCell>
+                        <TableCell>₹{f.amount.toLocaleString()}</TableCell>
                         <TableCell>
                           <Badge
                             variant="secondary"
@@ -289,19 +359,40 @@ export default function Fees() {
                         <TableCell>{f.dueDate}</TableCell>
                         <TableCell>{f.paidDate ?? "—"}</TableCell>
                         <TableCell>
-                          <div className="flex gap-1">
+                          <div className="flex gap-1 items-center">
                             {f.status !== "paid" && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7 text-emerald-600 hover:text-emerald-700"
-                                onClick={() => handleMarkPaid(f.feeId)}
-                                disabled={markPaidMut.isPending}
-                                data-ocid={`fees.markpaid_button.${i + 1}`}
-                                title="Mark as Paid"
-                              >
-                                <CheckCircle size={13} />
-                              </Button>
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-emerald-600 hover:text-emerald-700"
+                                  onClick={() => handleMarkPaid(f.feeId)}
+                                  disabled={markPaidMut.isPending}
+                                  data-ocid={`fees.markpaid_button.${i + 1}`}
+                                  title="Mark as Paid"
+                                >
+                                  <CheckCircle size={13} />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-7 px-2 text-xs gap-1 text-blue-700 border-blue-200 hover:bg-blue-50"
+                                  onClick={() => handlePayNow(f)}
+                                  disabled={isPaying || checkoutMut.isPending}
+                                  data-ocid={`fees.paynow_button.${i + 1}`}
+                                  title="Pay via Stripe"
+                                >
+                                  {isPaying ? (
+                                    <Loader2
+                                      size={11}
+                                      className="animate-spin"
+                                    />
+                                  ) : (
+                                    <CreditCard size={11} />
+                                  )}
+                                  {isPaying ? "..." : "Pay"}
+                                </Button>
+                              </>
                             )}
                             <Button
                               variant="ghost"
@@ -350,7 +441,7 @@ export default function Fees() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Amount ($)</Label>
+                <Label>Amount (₹)</Label>
                 <Input
                   data-ocid="fees.amount.input"
                   type="number"

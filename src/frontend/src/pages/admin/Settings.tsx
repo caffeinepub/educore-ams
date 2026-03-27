@@ -1,12 +1,25 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Save } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  CheckCircle2,
+  CreditCard,
+  Eye,
+  EyeOff,
+  Palette,
+  Save,
+  School,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
+  useIsStripeConfigured,
+  useSavePaymentConfig,
+  useSaveSchoolBranding,
   useSaveSchoolSettings,
   useSchoolSettings,
 } from "../../hooks/useQueries";
@@ -40,9 +53,24 @@ const defaultForm: SettingsForm = {
 
 export default function Settings() {
   const { data: settings, isLoading } = useSchoolSettings();
+  const { data: stripeConfigured } = useIsStripeConfigured();
   const saveMut = useSaveSchoolSettings();
+  const brandingMut = useSaveSchoolBranding();
+  const paymentMut = useSavePaymentConfig();
 
+  // General settings form
   const [form, setForm] = useState<SettingsForm>(defaultForm);
+
+  // Branding form
+  const [logoUrl, setLogoUrl] = useState("");
+  const [primaryColor, setPrimaryColor] = useState("#2563EB");
+  const [accentColor, setAccentColor] = useState("#10B981");
+  const logoInputRef = useRef<HTMLInputElement>(null);
+
+  // Payment form
+  const [stripePubKey, setStripePubKey] = useState("");
+  const [stripeSecretKey, setStripeSecretKey] = useState("");
+  const [showSecret, setShowSecret] = useState(false);
 
   useEffect(() => {
     if (settings) {
@@ -56,6 +84,11 @@ export default function Settings() {
         address: settings.address,
         phone: settings.phone,
       });
+      if (settings.logoUrl) setLogoUrl(settings.logoUrl);
+      if (settings.primaryColor) setPrimaryColor(settings.primaryColor);
+      if (settings.accentColor) setAccentColor(settings.accentColor);
+      if (settings.stripePublishableKey)
+        setStripePubKey(settings.stripePublishableKey);
     }
   }, [settings]);
 
@@ -83,6 +116,23 @@ export default function Settings() {
     toast.success("Settings saved");
   };
 
+  const handleSaveBranding = async () => {
+    await brandingMut.mutateAsync({ logoUrl, primaryColor, accentColor });
+    toast.success("Branding saved");
+  };
+
+  const handleSavePayment = async () => {
+    if (!stripePubKey || !stripeSecretKey) {
+      toast.error("Both Stripe keys are required");
+      return;
+    }
+    await paymentMut.mutateAsync({
+      stripePublishableKey: stripePubKey,
+      stripeSecretKey,
+    });
+    toast.success("Payment configuration saved");
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -93,135 +143,446 @@ export default function Settings() {
   }
 
   return (
-    <div className="space-y-6 max-w-2xl" data-ocid="settings.page">
-      {/* Current settings card */}
-      {settings && (
-        <Card className="rounded-xl border border-border shadow-xs">
-          <CardHeader>
-            <CardTitle className="text-base font-semibold">
-              Current Settings
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-4">
-            {[
-              ["School Name", settings.schoolName],
-              ["Academic Year", settings.academicYear],
-              ["Current Term", settings.currentTerm],
-              ["Principal", settings.principalName],
-              ["Phone", settings.phone],
-              ["Address", settings.address],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="font-medium text-sm">{value || "—"}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+    <div className="space-y-6 max-w-3xl" data-ocid="settings.page">
+      <Tabs defaultValue="general">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="general" data-ocid="settings.general.tab">
+            <School size={14} className="mr-1.5" />
+            General
+          </TabsTrigger>
+          <TabsTrigger value="branding" data-ocid="settings.branding.tab">
+            <Palette size={14} className="mr-1.5" />
+            Branding
+          </TabsTrigger>
+          <TabsTrigger value="payment" data-ocid="settings.payment.tab">
+            <CreditCard size={14} className="mr-1.5" />
+            Payment
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Edit form */}
-      <Card className="rounded-xl border border-border shadow-xs">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base font-semibold">
-            Edit School Settings
-          </CardTitle>
-          <Button
-            onClick={handleSave}
-            disabled={saveMut.isPending}
-            data-ocid="settings.save.button"
-          >
-            <Save size={14} className="mr-1" />
-            {saveMut.isPending ? "Saving..." : "Save Settings"}
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label>School Name</Label>
-              <Input
-                data-ocid="settings.schoolname.input"
-                value={form.schoolName}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, schoolName: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <Label>Academic Year</Label>
-              <Input
-                data-ocid="settings.year.input"
-                value={form.academicYear}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, academicYear: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <Label>Current Term</Label>
-              <Input
-                data-ocid="settings.term.input"
-                value={form.currentTerm}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, currentTerm: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <Label>Principal Name</Label>
-              <Input
-                data-ocid="settings.principal.input"
-                value={form.principalName}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, principalName: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <Label>Term Start Date</Label>
-              <Input
-                data-ocid="settings.startdate.input"
-                type="date"
-                value={form.termStartDate}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, termStartDate: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <Label>Term End Date</Label>
-              <Input
-                data-ocid="settings.enddate.input"
-                type="date"
-                value={form.termEndDate}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, termEndDate: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <Label>Phone</Label>
-              <Input
-                data-ocid="settings.phone.input"
-                value={form.phone}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, phone: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <Label>Address</Label>
-              <Input
-                data-ocid="settings.address.input"
-                value={form.address}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, address: e.target.value }))
-                }
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        {/* ── General Tab ── */}
+        <TabsContent value="general" className="space-y-4 mt-4">
+          {settings && (
+            <Card className="rounded-xl border border-border shadow-xs">
+              <CardHeader>
+                <CardTitle className="text-base font-semibold">
+                  Current Settings
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-4">
+                {(
+                  [
+                    ["School Name", settings.schoolName],
+                    ["Academic Year", settings.academicYear],
+                    ["Current Term", settings.currentTerm],
+                    ["Principal", settings.principalName],
+                    ["Phone", settings.phone],
+                    ["Address", settings.address],
+                  ] as [string, string][]
+                ).map(([label, value]) => (
+                  <div key={label}>
+                    <p className="text-xs text-muted-foreground">{label}</p>
+                    <p className="font-medium text-sm">{value || "—"}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-base font-semibold">
+                Edit School Settings
+              </CardTitle>
+              <Button
+                onClick={handleSave}
+                disabled={saveMut.isPending}
+                data-ocid="settings.save.button"
+              >
+                <Save size={14} className="mr-1" />
+                {saveMut.isPending ? "Saving..." : "Save Settings"}
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label>School Name</Label>
+                  <Input
+                    data-ocid="settings.schoolname.input"
+                    value={form.schoolName}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, schoolName: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Academic Year</Label>
+                  <Input
+                    data-ocid="settings.year.input"
+                    value={form.academicYear}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, academicYear: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Current Term</Label>
+                  <Input
+                    data-ocid="settings.term.input"
+                    value={form.currentTerm}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, currentTerm: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Principal Name</Label>
+                  <Input
+                    data-ocid="settings.principal.input"
+                    value={form.principalName}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, principalName: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Term Start Date</Label>
+                  <Input
+                    data-ocid="settings.startdate.input"
+                    type="date"
+                    value={form.termStartDate}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, termStartDate: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Term End Date</Label>
+                  <Input
+                    data-ocid="settings.enddate.input"
+                    type="date"
+                    value={form.termEndDate}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, termEndDate: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Phone</Label>
+                  <Input
+                    data-ocid="settings.phone.input"
+                    value={form.phone}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, phone: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Address</Label>
+                  <Input
+                    data-ocid="settings.address.input"
+                    value={form.address}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, address: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── Branding Tab ── */}
+        <TabsContent value="branding" className="space-y-4 mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-base font-semibold">
+                School Branding
+              </CardTitle>
+              <Button
+                onClick={handleSaveBranding}
+                disabled={brandingMut.isPending}
+                data-ocid="settings.branding.save_button"
+              >
+                <Save size={14} className="mr-1" />
+                {brandingMut.isPending ? "Saving..." : "Save Branding"}
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Logo */}
+              <div className="space-y-3">
+                <Label>School Logo</Label>
+                <div className="flex items-center gap-4">
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt="School logo preview"
+                      className="w-16 h-16 rounded-xl object-contain border border-border bg-muted"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-xl border-2 border-dashed border-border flex items-center justify-center text-muted-foreground">
+                      <School size={24} />
+                    </div>
+                  )}
+                  <div className="flex-1 space-y-2">
+                    <Input
+                      data-ocid="settings.logo_url.input"
+                      placeholder="Paste logo URL (https://...)"
+                      value={logoUrl}
+                      onChange={(e) => setLogoUrl(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Enter a direct URL to your school logo image (PNG, JPG,
+                      SVG).
+                    </p>
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (ev) => {
+                            const result = ev.target?.result;
+                            if (typeof result === "string") setLogoUrl(result);
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => logoInputRef.current?.click()}
+                      data-ocid="settings.logo.upload_button"
+                    >
+                      Upload from device
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Colors */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label>Primary Color</Label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      aria-label="Open primary color picker"
+                      className="w-10 h-10 rounded-lg border border-border flex-shrink-0 cursor-pointer"
+                      style={{ backgroundColor: primaryColor }}
+                      onClick={() =>
+                        document.getElementById("primaryColorPicker")?.click()
+                      }
+                      onKeyDown={(e) =>
+                        e.key === "Enter" &&
+                        document.getElementById("primaryColorPicker")?.click()
+                      }
+                    />
+                    <input
+                      id="primaryColorPicker"
+                      type="color"
+                      className="sr-only"
+                      value={primaryColor}
+                      onChange={(e) => setPrimaryColor(e.target.value)}
+                    />
+                    <Input
+                      data-ocid="settings.primary_color.input"
+                      value={primaryColor}
+                      maxLength={7}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (/^#[0-9A-Fa-f]{0,6}$/.test(v)) setPrimaryColor(v);
+                      }}
+                      placeholder="#2563EB"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Used for navigation highlights and buttons.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Accent Color</Label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      aria-label="Open accent color picker"
+                      className="w-10 h-10 rounded-lg border border-border flex-shrink-0 cursor-pointer"
+                      style={{ backgroundColor: accentColor }}
+                      onClick={() =>
+                        document.getElementById("accentColorPicker")?.click()
+                      }
+                      onKeyDown={(e) =>
+                        e.key === "Enter" &&
+                        document.getElementById("accentColorPicker")?.click()
+                      }
+                    />
+                    <input
+                      id="accentColorPicker"
+                      type="color"
+                      className="sr-only"
+                      value={accentColor}
+                      onChange={(e) => setAccentColor(e.target.value)}
+                    />
+                    <Input
+                      data-ocid="settings.accent_color.input"
+                      value={accentColor}
+                      maxLength={7}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (/^#[0-9A-Fa-f]{0,6}$/.test(v)) setAccentColor(v);
+                      }}
+                      placeholder="#10B981"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Used for badges, status indicators, and accents.
+                  </p>
+                </div>
+              </div>
+
+              {/* Preview */}
+              <div className="rounded-xl border border-border p-4 bg-muted/30">
+                <p className="text-xs font-medium text-muted-foreground mb-3">
+                  Preview
+                </p>
+                <div className="flex items-center gap-3">
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt="Logo"
+                      className="w-9 h-9 rounded-lg object-contain"
+                    />
+                  ) : (
+                    <div
+                      className="w-9 h-9 rounded-lg flex items-center justify-center"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      <School size={16} className="text-white" />
+                    </div>
+                  )}
+                  <span className="font-bold text-sm">
+                    {form.schoolName || "EduCore AMS"}
+                  </span>
+                  <span
+                    className="text-xs font-semibold px-2 py-0.5 rounded-full text-white"
+                    style={{ backgroundColor: accentColor }}
+                  >
+                    Admin
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── Payment Tab ── */}
+        <TabsContent value="payment" className="space-y-4 mt-4">
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-3">
+                <CardTitle className="text-base font-semibold">
+                  Payment Gateway — Stripe
+                </CardTitle>
+                {stripeConfigured && (
+                  <Badge
+                    className="bg-emerald-100 text-emerald-700 border-emerald-200 flex items-center gap-1"
+                    variant="outline"
+                    data-ocid="settings.stripe_configured.success_state"
+                  >
+                    <CheckCircle2 size={12} />
+                    Stripe Configured
+                  </Badge>
+                )}
+              </div>
+              <Button
+                onClick={handleSavePayment}
+                disabled={paymentMut.isPending}
+                data-ocid="settings.payment.save_button"
+              >
+                <Save size={14} className="mr-1" />
+                {paymentMut.isPending ? "Saving..." : "Save Keys"}
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm text-blue-800">
+                <p className="font-semibold mb-1">
+                  How to get your Stripe keys
+                </p>
+                <p className="text-xs">
+                  Log in to{" "}
+                  <a
+                    href="https://dashboard.stripe.com/apikeys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    dashboard.stripe.com/apikeys
+                  </a>{" "}
+                  and copy your Publishable key (starts with <code>pk_</code>)
+                  and Secret key (starts with <code>sk_</code>).
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Stripe Publishable Key</Label>
+                <Input
+                  data-ocid="settings.stripe_pub_key.input"
+                  placeholder="pk_live_... or pk_test_..."
+                  value={stripePubKey}
+                  onChange={(e) => setStripePubKey(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Stripe Secret Key</Label>
+                <div className="relative">
+                  <Input
+                    data-ocid="settings.stripe_secret_key.input"
+                    type={showSecret ? "text" : "password"}
+                    placeholder="sk_live_... or sk_test_..."
+                    value={stripeSecretKey}
+                    onChange={(e) => setStripeSecretKey(e.target.value)}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    onClick={() => setShowSecret((s) => !s)}
+                    data-ocid="settings.stripe_secret.toggle"
+                    aria-label={
+                      showSecret ? "Hide secret key" : "Show secret key"
+                    }
+                  >
+                    {showSecret ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Your secret key is stored securely and never exposed to the
+                  frontend.
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
+                <p className="font-semibold mb-1">
+                  Supported payment countries
+                </p>
+                <p>
+                  India (₹ INR) · United States ($ USD) · United Kingdom (£ GBP)
+                </p>
+                <p className="mt-1">
+                  Fees can be paid online using Stripe Checkout. The "Pay Now"
+                  button appears on pending fee records.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

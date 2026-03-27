@@ -99,7 +99,7 @@ export default function Analytics() {
           },
           {
             label: "Fees Collected",
-            value: `$${feePaid.toLocaleString()}`,
+            value: `₹${feePaid.toLocaleString()}`,
             color: "text-amber-600",
           },
         ].map(({ label, value, color }) => (
@@ -185,7 +185,7 @@ export default function Analytics() {
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip
                   formatter={(v) => [
-                    `$${Number(v).toLocaleString()}`,
+                    `₹${Number(v).toLocaleString()}`,
                     "Amount",
                   ]}
                 />

@@ -3,7 +3,7 @@ import { useState } from "react";
 import Sidebar from "./components/Sidebar";
 import TopBar from "./components/TopBar";
 import { useInternetIdentity } from "./hooks/useInternetIdentity";
-import { useSeedData } from "./hooks/useQueries";
+import { useSchoolSettings, useSeedData } from "./hooks/useQueries";
 import LoginPage from "./pages/LoginPage";
 import Messaging from "./pages/Messaging";
 import Analytics from "./pages/admin/Analytics";
@@ -112,6 +112,8 @@ export default function App() {
   const { identity, isInitializing, clear } = useInternetIdentity();
   const isLoggedIn = !!identity;
 
+  const { data: schoolSettings } = useSchoolSettings();
+
   const handleRoleChange = (newRole: Role) => {
     setRole(newRole);
     setActivePage(defaultPage(newRole));
@@ -208,6 +210,9 @@ export default function App() {
         onClose={() => setSidebarOpen(false)}
         onLogout={clear}
         principal={identity?.getPrincipal().toString()}
+        schoolName={schoolSettings?.schoolName}
+        logoUrl={schoolSettings?.logoUrl || undefined}
+        primaryColor={schoolSettings?.primaryColor || undefined}
       />
       <TopBar
         role={role}

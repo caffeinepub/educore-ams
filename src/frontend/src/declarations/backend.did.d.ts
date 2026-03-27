@@ -53,6 +53,11 @@ export interface BorrowRecord {
   'returnDate' : string,
   'returned' : boolean,
 }
+export interface BrandingSettings {
+  'primaryColor' : string,
+  'accentColor' : string,
+  'logoUrl' : string,
+}
 export interface Course {
   'title' : string,
   'description' : string,
@@ -114,6 +119,24 @@ export interface Notification {
   'targetRole' : string,
   'notificationId' : bigint,
 }
+export interface PaymentConfig {
+  'stripeSecretKey' : string,
+  'stripePublishableKey' : string,
+}
+export interface PublicSchoolSettings {
+  'primaryColor' : string,
+  'termStartDate' : bigint,
+  'accentColor' : string,
+  'termEndDate' : bigint,
+  'academicYear' : string,
+  'logoUrl' : string,
+  'currentTerm' : string,
+  'stripePublishableKey' : string,
+  'address' : string,
+  'principalName' : string,
+  'phone' : string,
+  'schoolName' : string,
+}
 export interface SchoolEvent {
   'id' : bigint,
   'title' : string,
@@ -126,15 +149,35 @@ export interface SchoolEvent {
     { 'activity' : null },
 }
 export interface SchoolSettings {
+  'primaryColor' : string,
   'termStartDate' : bigint,
+  'accentColor' : string,
+  'stripeSecretKey' : string,
   'termEndDate' : bigint,
   'academicYear' : string,
+  'logoUrl' : string,
   'currentTerm' : string,
+  'stripePublishableKey' : string,
   'address' : string,
   'principalName' : string,
   'phone' : string,
   'schoolName' : string,
 }
+export interface ShoppingItem {
+  'productName' : string,
+  'currency' : string,
+  'quantity' : bigint,
+  'priceInCents' : bigint,
+  'productDescription' : string,
+}
+export interface StripeConfiguration {
+  'allowedCountries' : Array<string>,
+  'secretKey' : string,
+}
+export type StripeSessionStatus = {
+    'completed' : { 'userPrincipal' : [] | [string], 'response' : string }
+  } |
+  { 'failed' : { 'error' : string } };
 export interface Student {
   'id' : bigint,
   'profileImageId' : [] | [string],
@@ -172,6 +215,15 @@ export interface TimetableEntry {
   'teacherId' : bigint,
   'courseId' : bigint,
 }
+export interface TransformationInput {
+  'context' : Uint8Array,
+  'response' : http_request_result,
+}
+export interface TransformationOutput {
+  'status' : bigint,
+  'body' : Uint8Array,
+  'headers' : Array<http_header>,
+}
 export interface UserProfile {
   'linkedId' : [] | [bigint],
   'name' : string,
@@ -190,6 +242,12 @@ export interface _CaffeineStorageRefillInformation {
 export interface _CaffeineStorageRefillResult {
   'success' : [] | [boolean],
   'topped_up_amount' : [] | [bigint],
+}
+export interface http_header { 'value' : string, 'name' : string }
+export interface http_request_result {
+  'status' : bigint,
+  'body' : Uint8Array,
+  'headers' : Array<http_header>,
 }
 export interface _SERVICE {
   '_caffeineStorageBlobIsLive' : ActorMethod<[Uint8Array], boolean>,
@@ -267,6 +325,10 @@ export interface _SERVICE {
   >,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
   'borrowBook' : ActorMethod<[bigint, bigint, string, string], [] | [bigint]>,
+  'createCheckoutSession' : ActorMethod<
+    [Array<ShoppingItem>, string, string],
+    string
+  >,
   'deleteBook' : ActorMethod<[bigint], boolean>,
   'deleteCourse' : ActorMethod<[bigint], boolean>,
   'deleteDisciplinaryRecord' : ActorMethod<[bigint], boolean>,
@@ -317,7 +379,8 @@ export interface _SERVICE {
   'getMessagesByRole' : ActorMethod<[string], Array<Message>>,
   'getNotifications' : ActorMethod<[], Array<Notification>>,
   'getNotificationsByRole' : ActorMethod<[string], Array<Notification>>,
-  'getSchoolSettings' : ActorMethod<[], [] | [SchoolSettings]>,
+  'getSchoolSettings' : ActorMethod<[], [] | [PublicSchoolSettings]>,
+  'getStripeSessionStatus' : ActorMethod<[string], StripeSessionStatus>,
   'getStudent' : ActorMethod<[bigint], [] | [Student]>,
   'getStudentAttendance' : ActorMethod<[bigint], Array<AttendanceRecord>>,
   'getStudentBorrows' : ActorMethod<[bigint], Array<BorrowRecord>>,
@@ -337,14 +400,19 @@ export interface _SERVICE {
   'getTimetable' : ActorMethod<[], Array<TimetableEntry>>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
+  'isStripeConfigured' : ActorMethod<[], boolean>,
   'markAttendance' : ActorMethod<[bigint, string, string], bigint>,
   'markFeePaid' : ActorMethod<[bigint, string], boolean>,
   'markMessageRead' : ActorMethod<[bigint], boolean>,
   'returnBook' : ActorMethod<[bigint], boolean>,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'savePaymentConfig' : ActorMethod<[PaymentConfig], undefined>,
+  'saveSchoolBranding' : ActorMethod<[BrandingSettings], undefined>,
   'saveSchoolSettings' : ActorMethod<[SchoolSettings], undefined>,
   'sendMessage' : ActorMethod<[string, string, string, string], bigint>,
+  'setStripeConfiguration' : ActorMethod<[StripeConfiguration], undefined>,
   'submitAssignment' : ActorMethod<[bigint, bigint, string, string], bigint>,
+  'transform' : ActorMethod<[TransformationInput], TransformationOutput>,
   'updateGrade' : ActorMethod<
     [bigint, bigint, bigint, number, string, string, string],
     boolean

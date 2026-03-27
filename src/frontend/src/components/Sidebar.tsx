@@ -32,6 +32,9 @@ interface SidebarProps {
   onLogout: () => void;
   principal?: string;
   unreadMessages?: number;
+  schoolName?: string;
+  logoUrl?: string;
+  primaryColor?: string;
 }
 
 const adminNav = [
@@ -91,6 +94,7 @@ function NavItems({
   activePage,
   onNavigate,
   unreadMessages,
+  activeColor,
 }: {
   items: {
     label: string;
@@ -100,6 +104,7 @@ function NavItems({
   activePage: string;
   onNavigate: (page: string) => void;
   unreadMessages?: number;
+  activeColor: string;
 }) {
   return (
     <>
@@ -117,7 +122,7 @@ function NavItems({
                 ? "text-white"
                 : "text-slate-400 hover:text-white hover:bg-white/5"
             }`}
-            style={isActive ? { backgroundColor: "#2563EB" } : {}}
+            style={isActive ? { backgroundColor: activeColor } : {}}
           >
             <Icon size={16} />
             <span className="flex-1 text-left">{label}</span>
@@ -142,6 +147,9 @@ export default function Sidebar({
   onLogout,
   principal,
   unreadMessages,
+  schoolName,
+  logoUrl,
+  primaryColor,
 }: SidebarProps) {
   const navItems =
     role === "Admin"
@@ -151,6 +159,9 @@ export default function Sidebar({
         : role === "Parent"
           ? parentNav
           : studentNav;
+
+  const activeColor = primaryColor || "#2563EB";
+  const displayName = schoolName || "EduCore AMS";
 
   const sidebarContent = (
     <aside
@@ -164,14 +175,22 @@ export default function Sidebar({
         style={{ borderColor: "rgba(255,255,255,0.08)" }}
       >
         <div className="flex items-center gap-2">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ backgroundColor: "#2563EB" }}
-          >
-            <GraduationCap size={16} className="text-white" />
-          </div>
-          <span className="text-white font-bold text-sm tracking-wide">
-            EduCore AMS
+          {logoUrl ? (
+            <img
+              src={logoUrl}
+              alt={displayName}
+              className="w-8 h-8 rounded-lg object-contain bg-white/10 flex-shrink-0"
+            />
+          ) : (
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: activeColor }}
+            >
+              <GraduationCap size={16} className="text-white" />
+            </div>
+          )}
+          <span className="text-white font-bold text-sm tracking-wide truncate">
+            {displayName}
           </span>
         </div>
       </div>
@@ -182,6 +201,7 @@ export default function Sidebar({
           activePage={activePage}
           onNavigate={onNavigate}
           unreadMessages={unreadMessages}
+          activeColor={activeColor}
         />
       </nav>
 

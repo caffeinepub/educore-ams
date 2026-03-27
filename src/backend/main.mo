@@ -1,11 +1,13 @@
+import Migration "migration";
 import AccessControl "authorization/access-control";
+import Stripe "stripe/stripe";
 import MixinAuthorization "authorization/MixinAuthorization";
+import OutCall "http-outcalls/outcall";
 import MixinStorage "blob-storage/Mixin";
 import Text "mo:core/Text";
 import Array "mo:core/Array";
 import Nat "mo:core/Nat";
 import Principal "mo:core/Principal";
-import Migration "migration";
 import Runtime "mo:core/Runtime";
 import Time "mo:core/Time";
 
@@ -192,6 +194,37 @@ actor {
     principalName : Text;
     address : Text;
     phone : Text;
+    logoUrl : Text;
+    primaryColor : Text;
+    accentColor : Text;
+    stripePublishableKey : Text;
+    stripeSecretKey : Text;
+  };
+
+  public type PublicSchoolSettings = {
+    schoolName : Text;
+    academicYear : Text;
+    currentTerm : Text;
+    termStartDate : Int;
+    termEndDate : Int;
+    principalName : Text;
+    address : Text;
+    phone : Text;
+    logoUrl : Text;
+    primaryColor : Text;
+    accentColor : Text;
+    stripePublishableKey : Text;
+  };
+
+  public type BrandingSettings = {
+    logoUrl : Text;
+    primaryColor : Text;
+    accentColor : Text;
+  };
+
+  public type PaymentConfig = {
+    stripePublishableKey : Text;
+    stripeSecretKey : Text;
   };
 
   // ---- State ----
@@ -217,6 +250,7 @@ actor {
   var messages : [Message] = [];
   var disciplinaryRecords : [DisciplinaryRecord] = [];
   var schoolSettings : ?SchoolSettings = null;
+  var stripeConfig : ?Stripe.StripeConfiguration = null;
 
   var nextStudentId : Nat = 1;
   var nextTeacherId : Nat = 1;
@@ -236,6 +270,37 @@ actor {
   var nextMaterialId : Nat = 1;
   var nextMessageId : Nat = 1;
   var nextDisciplinaryId : Nat = 1;
+
+  // ---- Stripe Integration ----
+  public query ({ caller }) func isStripeConfigured() : async Bool {
+    stripeConfig != null;
+  };
+
+  public shared ({ caller }) func setStripeConfiguration(config : Stripe.StripeConfiguration) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update payment config");
+    };
+    stripeConfig := ?config;
+  };
+
+  func getStripeConfiguration() : Stripe.StripeConfiguration {
+    switch (stripeConfig) {
+      case (null) { Runtime.trap("Stripe not configured") };
+      case (?value) { value };
+    };
+  };
+
+  public func getStripeSessionStatus(sessionId : Text) : async Stripe.StripeSessionStatus {
+    await Stripe.getSessionStatus(getStripeConfiguration(), sessionId, transform);
+  };
+
+  public shared ({ caller }) func createCheckoutSession(items : [Stripe.ShoppingItem], successUrl : Text, cancelUrl : Text) : async Text {
+    await Stripe.createCheckoutSession(getStripeConfiguration(), caller, items, successUrl, cancelUrl, transform);
+  };
+
+  public query func transform(input : OutCall.TransformationInput) : async OutCall.TransformationOutput {
+    OutCall.transform(input);
+  };
 
   // ---- User Profiles ----
   public query ({ caller }) func getCallerUserProfile() : async ?UserProfile {
@@ -1044,8 +1109,8 @@ actor {
   };
 
   public shared ({ caller }) func deleteMessage(id : Nat) : async Bool {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can delete messages");
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete messages");
     };
     let before = messages.size();
     messages := messages.filter(func(m) { m.id != id });
@@ -1104,10 +1169,78 @@ actor {
     schoolSettings := ?settings;
   };
 
-  public query ({ caller }) func getSchoolSettings() : async ?SchoolSettings {
+  public query ({ caller }) func getSchoolSettings() : async ?PublicSchoolSettings {
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can view school settings");
     };
-    schoolSettings;
+    switch (schoolSettings) {
+      case (null) { null };
+      case (?settings) {
+        if (AccessControl.isAdmin(accessControlState, caller)) {
+          ?{
+            schoolName = settings.schoolName;
+            academicYear = settings.academicYear;
+            currentTerm = settings.currentTerm;
+            termStartDate = settings.termStartDate;
+            termEndDate = settings.termEndDate;
+            principalName = settings.principalName;
+            address = settings.address;
+            phone = settings.phone;
+            logoUrl = settings.logoUrl;
+            primaryColor = settings.primaryColor;
+            accentColor = settings.accentColor;
+            stripePublishableKey = settings.stripePublishableKey;
+          };
+        } else {
+          ?{
+            schoolName = settings.schoolName;
+            academicYear = settings.academicYear;
+            currentTerm = settings.currentTerm;
+            termStartDate = settings.termStartDate;
+            termEndDate = settings.termEndDate;
+            principalName = settings.principalName;
+            address = settings.address;
+            phone = settings.phone;
+            logoUrl = settings.logoUrl;
+            primaryColor = settings.primaryColor;
+            accentColor = settings.accentColor;
+            stripePublishableKey = settings.stripePublishableKey;
+          };
+        };
+      };
+    };
+  };
+
+  public shared ({ caller }) func saveSchoolBranding(branding : BrandingSettings) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update branding");
+    };
+    schoolSettings := switch (schoolSettings) {
+      case (null) { Runtime.trap("School settings not found") };
+      case (?settings) {
+        ?{
+          settings with
+          logoUrl = branding.logoUrl;
+          primaryColor = branding.primaryColor;
+          accentColor = branding.accentColor;
+        };
+      };
+    };
+  };
+
+  public shared ({ caller }) func savePaymentConfig(config : PaymentConfig) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update payment config");
+    };
+    schoolSettings := switch (schoolSettings) {
+      case (null) { Runtime.trap("School settings not found") };
+      case (?settings) {
+        ?{
+          settings with
+          stripePublishableKey = config.stripePublishableKey;
+          stripeSecretKey = config.stripeSecretKey;
+        };
+      };
+    };
   };
 };

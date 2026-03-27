@@ -533,7 +533,7 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
               >
                 <CardContent className="p-4">
                   <p className={`text-xl font-bold ${cls}`}>
-                    ${value.toLocaleString()}
+                    ₹{value.toLocaleString()}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">{label}</p>
                 </CardContent>
@@ -573,7 +573,7 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
                       </div>
                       <div className="text-right">
                         <p className="font-semibold text-sm">
-                          ${f.amount.toLocaleString()}
+                          ₹{f.amount.toLocaleString()}
                         </p>
                         <Badge
                           variant="secondary"
@@ -733,7 +733,7 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
       </Tabs>
 
       <p className="text-center text-xs text-muted-foreground py-2">
-        © {new Date().getFullYear()}. Built with love using{" "}
+        © KgeSatna {new Date().getFullYear()}. Built with ❤️ using{" "}
         <a
           href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
           target="_blank"

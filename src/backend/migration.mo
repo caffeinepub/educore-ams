@@ -1,11 +1,9 @@
-import Nat "mo:core/Nat";
 import Array "mo:core/Array";
-import Text "mo:core/Text";
+import Nat "mo:core/Nat";
 import Principal "mo:core/Principal";
-import Time "mo:core/Time";
 
 module {
-  type Student = {
+  type OldStudent = {
     id : Nat;
     name : Text;
     email : Text;
@@ -14,7 +12,7 @@ module {
     profileImageId : ?Text;
   };
 
-  type Teacher = {
+  type OldTeacher = {
     id : Nat;
     name : Text;
     email : Text;
@@ -22,7 +20,7 @@ module {
     profileImageId : ?Text;
   };
 
-  type Book = {
+  type OldBook = {
     id : Nat;
     title : Text;
     author : Text;
@@ -47,7 +45,7 @@ module {
     status : Text;
   };
 
-  type Course = {
+  type OldCourse = {
     courseId : Nat;
     title : Text;
     description : Text;
@@ -125,43 +123,10 @@ module {
     note : Text;
   };
 
-  type UserProfile = {
+  type OldUserProfile = {
     name : Text;
     role : Text;
     linkedId : ?Nat;
-  };
-
-  type OldActor = {
-    students : [Student];
-    teachers : [Teacher];
-    books : [Book];
-    borrowRecords : [BorrowRecord];
-    attendanceRecords : [AttendanceRecord];
-    courses : [Course];
-    assignments : [Assignment];
-    announcements : [Announcement];
-    enrollments : [(Nat, Nat)];
-    grades : [Grade];
-    exams : [Exam];
-    fees : [Fee];
-    timetable : [TimetableEntry];
-    notifications : [Notification];
-    submissions : [AssignmentSubmission];
-    userProfiles : [(Principal.Principal, UserProfile)];
-    nextStudentId : Nat;
-    nextTeacherId : Nat;
-    nextBookId : Nat;
-    nextBorrowId : Nat;
-    nextAttendanceId : Nat;
-    nextCourseId : Nat;
-    nextAssignmentId : Nat;
-    nextAnnouncementId : Nat;
-    nextGradeId : Nat;
-    nextExamId : Nat;
-    nextFeeId : Nat;
-    nextTimetableId : Nat;
-    nextNotificationId : Nat;
-    nextSubmissionId : Nat;
   };
 
   type SchoolEvent = {
@@ -205,7 +170,7 @@ module {
     recordedAt : Int;
   };
 
-  type SchoolSettings = {
+  type OldSchoolSettings = {
     schoolName : Text;
     academicYear : Text;
     currentTerm : Text;
@@ -216,13 +181,13 @@ module {
     phone : Text;
   };
 
-  type NewActor = {
-    students : [Student];
-    teachers : [Teacher];
-    books : [Book];
+  type OldActor = {
+    students : [OldStudent];
+    teachers : [OldTeacher];
+    books : [OldBook];
     borrowRecords : [BorrowRecord];
     attendanceRecords : [AttendanceRecord];
-    courses : [Course];
+    courses : [OldCourse];
     assignments : [Assignment];
     announcements : [Announcement];
     enrollments : [(Nat, Nat)];
@@ -232,12 +197,76 @@ module {
     timetable : [TimetableEntry];
     notifications : [Notification];
     submissions : [AssignmentSubmission];
-    userProfiles : [(Principal.Principal, UserProfile)];
+    userProfiles : [(Principal, OldUserProfile)];
     schoolEvents : [SchoolEvent];
     studyMaterials : [StudyMaterial];
     messages : [Message];
     disciplinaryRecords : [DisciplinaryRecord];
-    schoolSettings : ?SchoolSettings;
+    schoolSettings : ?OldSchoolSettings;
+    nextStudentId : Nat;
+    nextTeacherId : Nat;
+    nextBookId : Nat;
+    nextBorrowId : Nat;
+    nextAttendanceId : Nat;
+    nextCourseId : Nat;
+    nextAssignmentId : Nat;
+    nextAnnouncementId : Nat;
+    nextGradeId : Nat;
+    nextExamId : Nat;
+    nextFeeId : Nat;
+    nextTimetableId : Nat;
+    nextNotificationId : Nat;
+    nextSubmissionId : Nat;
+    nextEventId : Nat;
+    nextMaterialId : Nat;
+    nextMessageId : Nat;
+    nextDisciplinaryId : Nat;
+  };
+
+  type NewStudent = OldStudent;
+  type NewTeacher = OldTeacher;
+  type NewBook = OldBook;
+  type NewCourse = OldCourse;
+  type NewUserProfile = OldUserProfile;
+
+  type NewSchoolSettings = {
+    schoolName : Text;
+    academicYear : Text;
+    currentTerm : Text;
+    termStartDate : Int;
+    termEndDate : Int;
+    principalName : Text;
+    address : Text;
+    phone : Text;
+    logoUrl : Text;
+    primaryColor : Text;
+    accentColor : Text;
+    stripePublishableKey : Text;
+    stripeSecretKey : Text;
+  };
+
+  type NewActor = {
+    students : [NewStudent];
+    teachers : [NewTeacher];
+    books : [NewBook];
+    borrowRecords : [BorrowRecord];
+    attendanceRecords : [AttendanceRecord];
+    courses : [NewCourse];
+    assignments : [Assignment];
+    announcements : [Announcement];
+    enrollments : [(Nat, Nat)];
+    grades : [Grade];
+    exams : [Exam];
+    fees : [Fee];
+    timetable : [TimetableEntry];
+    notifications : [Notification];
+    submissions : [AssignmentSubmission];
+    userProfiles : [(Principal, NewUserProfile)];
+    schoolEvents : [SchoolEvent];
+    studyMaterials : [StudyMaterial];
+    messages : [Message];
+    disciplinaryRecords : [DisciplinaryRecord];
+    schoolSettings : ?NewSchoolSettings;
     nextStudentId : Nat;
     nextTeacherId : Nat;
     nextBookId : Nat;
@@ -259,17 +288,23 @@ module {
   };
 
   public func run(old : OldActor) : NewActor {
+    let newSchoolSettings = switch (old.schoolSettings) {
+      case (null) { null };
+      case (?oldSettings) {
+        ?{
+          oldSettings with
+          logoUrl = "";
+          primaryColor = "#2196f3";
+          accentColor = "#ffeb3b";
+          stripePublishableKey = "";
+          stripeSecretKey = "";
+        };
+      };
+    };
+
     {
       old with
-      schoolEvents = [];
-      studyMaterials = [];
-      messages = [];
-      disciplinaryRecords = [];
-      schoolSettings = null : ?SchoolSettings;
-      nextEventId = 1;
-      nextMaterialId = 1;
-      nextMessageId = 1;
-      nextDisciplinaryId = 1;
+      schoolSettings = newSchoolSettings;
     };
   };
 };

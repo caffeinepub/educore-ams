@@ -131,7 +131,7 @@ export default function AdminDashboard() {
             </div>
             <div>
               <p className="text-2xl font-bold">
-                ${totalFeesCollected.toLocaleString()}
+                ₹{totalFeesCollected.toLocaleString()}
               </p>
               <p className="text-sm text-muted-foreground">
                 Total Fees Collected
@@ -146,7 +146,7 @@ export default function AdminDashboard() {
             </div>
             <div>
               <p className="text-2xl font-bold">
-                ${pendingFees.toLocaleString()}
+                ₹{pendingFees.toLocaleString()}
               </p>
               <p className="text-sm text-muted-foreground">
                 Fees Pending / Overdue
@@ -408,7 +408,7 @@ export default function AdminDashboard() {
       </div>
 
       <p className="text-center text-xs text-muted-foreground py-4">
-        © {new Date().getFullYear()}. Built with love using{" "}
+        © KgeSatna {new Date().getFullYear()}. Built with ❤️ using{" "}
         <a
           href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
           target="_blank"

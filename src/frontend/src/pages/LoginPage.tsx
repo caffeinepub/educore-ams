@@ -97,7 +97,7 @@ export default function LoginPage() {
         </Card>
 
         <p className="text-center text-xs text-slate-600 mt-6">
-          © {new Date().getFullYear()}. Built with ❤️ using{" "}
+          © KgeSatna {new Date().getFullYear()}. Built with ❤️ using{" "}
           <a
             href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
             target="_blank"
