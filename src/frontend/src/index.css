@@ -56,3 +56,12 @@
     font-family: "Plus Jakarta Sans", system-ui, sans-serif;
   }
 }
+
+/* Hide scrollbar for smooth horizontal scroll on mobile */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}

@@ -47,23 +47,23 @@ export default function TopBar({
   const notifCount = notifications?.length ?? 0;
 
   return (
-    <header className="fixed top-0 right-0 left-0 md:left-60 h-16 bg-white border-b border-border flex items-center px-4 md:px-6 justify-between z-30">
-      <div className="flex items-center gap-3">
+    <header className="fixed top-0 right-0 left-0 md:left-60 h-16 bg-white/95 backdrop-blur-sm border-b border-border shadow-sm flex items-center px-3 md:px-6 justify-between z-30">
+      <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
         <button
           type="button"
-          className="p-2 rounded-lg hover:bg-muted transition-colors md:hidden"
+          className="p-2 rounded-lg hover:bg-muted transition-colors md:hidden flex-shrink-0"
           onClick={onMenuToggle}
           data-ocid="topbar.menu.button"
           aria-label="Toggle menu"
         >
           <Menu size={18} className="text-muted-foreground" />
         </button>
-        <h1 className="text-base md:text-lg font-semibold text-foreground truncate max-w-[160px] md:max-w-none">
+        <h1 className="text-base md:text-lg font-bold md:font-semibold text-foreground truncate">
           {pageTitle}
         </h1>
       </div>
 
-      <div className="flex items-center gap-2 md:gap-3">
+      <div className="flex items-center gap-1.5 md:gap-3 flex-shrink-0">
         <Popover>
           <PopoverTrigger asChild>
             <button
@@ -130,7 +130,7 @@ export default function TopBar({
 
         <Select value={role} onValueChange={(v) => onRoleChange(v as Role)}>
           <SelectTrigger
-            className="w-28 md:w-36"
+            className="w-24 md:w-36"
             data-ocid="topbar.role.select"
           >
             <SelectValue />

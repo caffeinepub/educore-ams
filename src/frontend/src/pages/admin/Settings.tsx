@@ -259,20 +259,36 @@ export default function Settings() {
   return (
     <div className="space-y-6 max-w-3xl" data-ocid="settings.page">
       <Tabs defaultValue="general">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="general" data-ocid="settings.general.tab">
+        <TabsList className="flex w-full overflow-x-auto scrollbar-none gap-1 pb-1">
+          <TabsTrigger
+            value="general"
+            className="flex-shrink-0 whitespace-nowrap"
+            data-ocid="settings.general.tab"
+          >
             <School size={14} className="mr-1.5" />
             General
           </TabsTrigger>
-          <TabsTrigger value="branding" data-ocid="settings.branding.tab">
+          <TabsTrigger
+            value="branding"
+            className="flex-shrink-0 whitespace-nowrap"
+            data-ocid="settings.branding.tab"
+          >
             <Palette size={14} className="mr-1.5" />
             Branding
           </TabsTrigger>
-          <TabsTrigger value="payment" data-ocid="settings.payment.tab">
+          <TabsTrigger
+            value="payment"
+            className="flex-shrink-0 whitespace-nowrap"
+            data-ocid="settings.payment.tab"
+          >
             <CreditCard size={14} className="mr-1.5" />
             Payment
           </TabsTrigger>
-          <TabsTrigger value="backup" data-ocid="settings.backup.tab">
+          <TabsTrigger
+            value="backup"
+            className="flex-shrink-0 whitespace-nowrap"
+            data-ocid="settings.backup.tab"
+          >
             <Database size={14} className="mr-1.5" />
             Backup
           </TabsTrigger>
