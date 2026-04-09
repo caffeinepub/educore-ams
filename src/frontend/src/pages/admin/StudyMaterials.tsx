@@ -36,9 +36,11 @@ import {
   Trash2,
   Video,
 } from "lucide-react";
+import type React from "react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { Role } from "../../App";
+import type { Variant_pdf_video_link_document } from "../../backend.d";
 import {
   useAddStudyMaterial,
   useCourses,
@@ -47,16 +49,28 @@ import {
   useTeachers,
 } from "../../hooks/useQueries";
 
-const TYPE_CONFIG = {
+type ResourceType = Variant_pdf_video_link_document;
+
+const TYPE_CONFIG: Record<
+  string,
+  { label: string; icon: React.ElementType; cls: string }
+> = {
   pdf: { label: "PDF", icon: FileText, cls: "bg-red-100 text-red-700" },
   video: { label: "Video", icon: Video, cls: "bg-blue-100 text-blue-700" },
   link: { label: "Link", icon: Link, cls: "bg-emerald-100 text-emerald-700" },
   document_: {
     label: "Document",
     icon: FileText,
-    cls: "bg-slate-100 text-slate-700",
+    cls: "bg-muted text-muted-foreground",
   },
 };
+
+const RESOURCE_TYPES: Array<{ value: string; label: string }> = [
+  { value: "pdf", label: "PDF" },
+  { value: "video", label: "Video" },
+  { value: "link", label: "Link" },
+  { value: "document_", label: "Document" },
+];
 
 interface Props {
   role: Role | "Parent";
@@ -106,7 +120,7 @@ export default function StudyMaterials({ role, linkedId }: Props) {
       title: form.title,
       description: form.description,
       resourceUrl: form.resourceUrl,
-      resourceType: form.resourceType,
+      resourceType: form.resourceType as ResourceType,
       uploadedBy: uploaderId,
     });
     toast.success("Study material added");
@@ -170,7 +184,7 @@ export default function StudyMaterials({ role, linkedId }: Props) {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filtered.map((m, i) => {
-                const typeKey = m.resourceType as keyof typeof TYPE_CONFIG;
+                const typeKey = m.resourceType as string;
                 const config = TYPE_CONFIG[typeKey] ?? TYPE_CONFIG.link;
                 const Icon = config.icon;
                 return (
@@ -288,23 +302,24 @@ export default function StudyMaterials({ role, linkedId }: Props) {
                 <Select
                   value={form.resourceType}
                   onValueChange={(v) =>
-                    setForm((p) => ({ ...p, resourceType: v as any }))
+                    setForm((p) => ({ ...p, resourceType: v }))
                   }
                 >
                   <SelectTrigger data-ocid="materials.type.select">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="pdf">PDF</SelectItem>
-                    <SelectItem value="video">Video</SelectItem>
-                    <SelectItem value="link">Link</SelectItem>
-                    <SelectItem value="document_">Document</SelectItem>
+                    {RESOURCE_TYPES.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>
+                        {t.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               {isAdmin && (
                 <div>
-                  <Label>Uploaded By (Teacher ID)</Label>
+                  <Label>Uploaded By (Teacher)</Label>
                   <Select
                     value={form.uploadedBy}
                     onValueChange={(v) =>
@@ -312,7 +327,7 @@ export default function StudyMaterials({ role, linkedId }: Props) {
                     }
                   >
                     <SelectTrigger data-ocid="materials.teacher.select">
-                      <SelectValue placeholder="Teacher" />
+                      <SelectValue placeholder="Select teacher" />
                     </SelectTrigger>
                     <SelectContent>
                       {(teachers ?? []).map((t) => (

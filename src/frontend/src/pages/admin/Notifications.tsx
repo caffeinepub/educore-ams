@@ -33,8 +33,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Bell, Pencil, Send, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { Notification } from "../../backend.d";
-import { useAddNotification, useNotifications } from "../../hooks/useQueries";
+import type { Notification, Reminder } from "../../backend.d";
+import {
+  useAddNotification,
+  useAddReminder,
+  useDeleteNotification,
+  useMarkAllRemindersRead,
+  useMarkReminderRead,
+  useNotifications,
+  useReminders,
+  useUnreadReminderCount,
+} from "../../hooks/useQueries";
 
 const TARGET_ROLES = ["All", "Admin", "Teacher", "Student"];
 
@@ -45,11 +54,21 @@ const roleColors: Record<string, string> = {
   Student: "bg-amber-100 text-amber-700",
 };
 
+function bigintToDisplay(ts: bigint): string {
+  return new Date(Number(ts) / 1_000_000).toLocaleDateString();
+}
+
 export default function Notifications() {
   const { data: notifications, isLoading } = useNotifications();
+  const { data: reminders, isLoading: remindersLoading } = useReminders();
+  const { data: unreadCount } = useUnreadReminderCount();
   const addMut = useAddNotification();
+  const addReminderMut = useAddReminder();
+  const markReminderReadMut = useMarkReminderRead();
+  const markAllReadMut = useMarkAllRemindersRead();
+  const deleteNotifMut = useDeleteNotification();
 
-  // Local list for delete/edit simulation
+  // Local list for optimistic delete of notifications
   const [localList, setLocalList] = useState<Notification[]>([]);
   useEffect(() => {
     if (notifications) setLocalList(notifications);
@@ -61,41 +80,13 @@ export default function Notifications() {
     message: "",
   });
 
-  // Reminders state (local simulation)
-  const [reminders, setReminders] = useState<
-    Array<{
-      id: number;
-      title: string;
-      message: string;
-      type: string;
-      targetRole: string;
-      sentAt: string;
-    }>
-  >([
-    {
-      id: 1,
-      title: "Fee Payment Reminder",
-      message: "Please submit your tuition fees by end of month.",
-      type: "Fee Payment Due",
-      targetRole: "Student",
-      sentAt: new Date().toLocaleDateString(),
-    },
-    {
-      id: 2,
-      title: "Library Book Return",
-      message:
-        "Your borrowed books are due this week. Please return them on time.",
-      type: "Library Book Due",
-      targetRole: "Student",
-      sentAt: new Date().toLocaleDateString(),
-    },
-  ]);
   const [reminderForm, setReminderForm] = useState({
     title: "",
     message: "",
     type: "Fee Payment Due",
     targetRole: "All",
   });
+
   const REMINDER_TYPES = [
     "Fee Payment Due",
     "Library Book Due",
@@ -103,22 +94,17 @@ export default function Notifications() {
     "Custom",
   ];
 
-  const handleSendReminder = () => {
+  const handleSendReminder = async () => {
     if (!reminderForm.title || !reminderForm.message) {
       toast.error("Title and message required");
       return;
     }
-    setReminders((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        title: reminderForm.title,
-        message: reminderForm.message,
-        type: reminderForm.type,
-        targetRole: reminderForm.targetRole,
-        sentAt: new Date().toLocaleDateString(),
-      },
-    ]);
+    await addReminderMut.mutateAsync({
+      title: reminderForm.title,
+      message: reminderForm.message,
+      reminderType: reminderForm.type,
+      targetRole: reminderForm.targetRole,
+    });
     setReminderForm({
       title: "",
       message: "",
@@ -128,9 +114,15 @@ export default function Notifications() {
     toast.success("Reminder sent successfully");
   };
 
-  const handleDeleteReminder = (id: number) => {
-    setReminders((prev) => prev.filter((r) => r.id !== id));
-    toast.success("Reminder deleted");
+  const handleMarkReminderRead = async (r: Reminder) => {
+    if (!r.isRead) {
+      await markReminderReadMut.mutateAsync(r.id);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    await markAllReadMut.mutateAsync();
+    toast.success("All reminders marked as read");
   };
 
   // Edit dialog state
@@ -170,11 +162,10 @@ export default function Notifications() {
 
   const handleEditSave = async () => {
     if (!editItem) return;
-    // Remove old from local list
+    // Remove old from local list optimistically, add updated via backend
     setLocalList((prev) =>
       prev.filter((n) => n.notificationId !== editItem.notificationId),
     );
-    // Add new via backend
     await addMut.mutateAsync({
       targetRole: editForm.targetRole,
       title: editForm.title,
@@ -185,11 +176,14 @@ export default function Notifications() {
     setEditItem(null);
   };
 
-  const handleDelete = (id: bigint) => {
+  const handleDelete = async (id: bigint) => {
     setLocalList((prev) => prev.filter((n) => n.notificationId !== id));
+    await deleteNotifMut.mutateAsync(id);
     toast.success("Notification deleted");
     setDeleteId(null);
   };
+
+  const activeReminders = (reminders ?? []).filter((r) => !r.isRead);
 
   return (
     <div className="space-y-6" data-ocid="notifications.page">
@@ -207,9 +201,9 @@ export default function Notifications() {
           >
             <Bell size={13} className="mr-1.5" />
             Reminders
-            {reminders.length > 0 && (
+            {unreadCount !== undefined && unreadCount > 0n && (
               <span className="ml-1.5 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                {reminders.length}
+                {String(unreadCount)}
               </span>
             )}
           </TabsTrigger>
@@ -279,7 +273,7 @@ export default function Notifications() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-xl border border-border shadow-xs">
+          <Card className="rounded-xl border border-border shadow-xs mt-4">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base font-semibold">
                 Sent Notifications
@@ -529,9 +523,11 @@ export default function Notifications() {
               </div>
               <Button
                 onClick={handleSendReminder}
+                disabled={addReminderMut.isPending}
                 data-ocid="reminders.send.button"
               >
-                <Bell size={13} className="mr-2" /> Send Reminder
+                <Bell size={13} className="mr-2" />
+                {addReminderMut.isPending ? "Sending..." : "Send Reminder"}
               </Button>
             </CardContent>
           </Card>
@@ -539,14 +535,33 @@ export default function Notifications() {
           <Card className="rounded-xl border border-border shadow-xs">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base font-semibold">
-                Sent Reminders
+                Active Reminders
               </CardTitle>
-              <Badge variant="secondary" className="bg-red-100 text-red-700">
-                {reminders.length} active
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary" className="bg-red-100 text-red-700">
+                  {activeReminders.length} active
+                </Badge>
+                {activeReminders.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleMarkAllRead}
+                    disabled={markAllReadMut.isPending}
+                    data-ocid="reminders.mark_all_read.button"
+                  >
+                    Mark All Read
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent>
-              {reminders.length === 0 ? (
+              {remindersLoading ? (
+                <div className="space-y-3">
+                  {[1, 2].map((n) => (
+                    <Skeleton key={n} className="h-16 w-full" />
+                  ))}
+                </div>
+              ) : (reminders ?? []).length === 0 ? (
                 <p
                   className="text-muted-foreground text-sm text-center py-8"
                   data-ocid="reminders.empty_state"
@@ -555,41 +570,60 @@ export default function Notifications() {
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {reminders.map((r, i) => (
+                  {(reminders ?? []).map((r, i) => (
                     <div
-                      key={r.id}
-                      className="p-4 rounded-lg border-2 border-red-200 bg-red-50"
+                      key={String(r.id)}
+                      className={`p-4 rounded-lg border-2 transition-colors ${
+                        r.isRead
+                          ? "border-border bg-muted/20"
+                          : "border-red-200 bg-red-50"
+                      }`}
                       data-ocid={`reminders.item.${i + 1}`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                              {r.type}
+                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                r.isRead
+                                  ? "bg-muted text-muted-foreground"
+                                  : "bg-red-500 text-white"
+                              }`}
+                            >
+                              {r.reminderType}
                             </span>
                             <span className="bg-violet-100 text-violet-700 text-[10px] font-medium px-2 py-0.5 rounded-full">
                               {r.targetRole}
                             </span>
+                            {r.isRead ? (
+                              <span className="text-[10px] text-muted-foreground">
+                                Read
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleMarkReminderRead(r)}
+                                className="text-[10px] text-blue-600 hover:underline"
+                                data-ocid={`reminders.mark_read.${i + 1}`}
+                              >
+                                Mark read
+                              </button>
+                            )}
                           </div>
-                          <p className="font-semibold text-sm text-red-800">
+                          <p
+                            className={`font-semibold text-sm ${r.isRead ? "text-muted-foreground" : "text-red-800"}`}
+                          >
                             {r.title}
                           </p>
-                          <p className="text-sm text-red-700 mt-1">
+                          <p
+                            className={`text-sm mt-1 ${r.isRead ? "text-muted-foreground" : "text-red-700"}`}
+                          >
                             {r.message}
                           </p>
-                          <p className="text-xs text-red-500 mt-1">
-                            {r.sentAt}
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {bigintToDisplay(r.sentAt)} · by {r.sentBy}
                           </p>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-destructive"
-                          onClick={() => handleDeleteReminder(r.id)}
-                          data-ocid={`reminders.delete_button.${i + 1}`}
-                        >
-                          <Trash2 size={12} />
-                        </Button>
                       </div>
                     </div>
                   ))}

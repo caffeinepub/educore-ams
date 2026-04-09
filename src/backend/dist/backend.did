@@ -1,0 +1,540 @@
+type http_request_result = 
+ record {
+   body: blob;
+   headers: vec http_header;
+   status: nat;
+ };
+type http_header = 
+ record {
+   name: text;
+   value: text;
+ };
+type _ImmutableObjectStorageRefillResult = 
+ record {
+   success: opt bool;
+   topped_up_amount: opt nat;
+ };
+type _ImmutableObjectStorageRefillInformation = record {
+                                                  proposed_top_up_amount:
+                                                   opt nat;};
+type _ImmutableObjectStorageCreateCertificateResult = 
+ record {
+   blob_hash: text;
+   method: text;
+ };
+type WebRTCCallRequest = 
+ record {
+   answer: text;
+   createdAt: int;
+   id: nat;
+   offer: text;
+   status: text;
+   studentId: nat;
+   teacherId: nat;
+ };
+type UserRole = 
+ variant {
+   admin;
+   guest;
+   user;
+ };
+type UserProfile = 
+ record {
+   linkedId: opt nat;
+   name: text;
+   role: text;
+ };
+type TransformationOutput = 
+ record {
+   body: blob;
+   headers: vec http_header;
+   status: nat;
+ };
+type TransformationInput = 
+ record {
+   context: blob;
+   response: http_request_result;
+ };
+type TimetableEntry = 
+ record {
+   courseId: nat;
+   dayOfWeek: text;
+   endTime: text;
+   entryId: nat;
+   room: text;
+   startTime: text;
+   teacherId: nat;
+ };
+type Teacher = 
+ record {
+   email: text;
+   id: nat;
+   name: text;
+   profileImageId: opt text;
+   subject: text;
+ };
+type StudyMaterial = 
+ record {
+   courseId: nat;
+   description: text;
+   id: nat;
+   resourceType: variant {
+                   document;
+                   link;
+                   pdf;
+                   video;
+                 };
+   resourceUrl: text;
+   title: text;
+   uploadedAt: int;
+   uploadedBy: nat;
+ };
+type Student = 
+ record {
+   classSection: text;
+   email: text;
+   grade: text;
+   id: nat;
+   name: text;
+   profileImageId: opt text;
+ };
+type StripeSessionStatus = 
+ variant {
+   completed: record {
+                response: text;
+                userPrincipal: opt text;
+              };
+   failed: record {error: text;};
+ };
+type StripeConfiguration = 
+ record {
+   allowedCountries: vec text;
+   secretKey: text;
+ };
+type ShoppingItem = 
+ record {
+   currency: text;
+   priceInCents: nat;
+   productDescription: text;
+   productName: text;
+   quantity: nat;
+ };
+type SchoolSettings = 
+ record {
+   academicYear: text;
+   accentColor: text;
+   address: text;
+   currentTerm: text;
+   logoUrl: text;
+   phone: text;
+   primaryColor: text;
+   principalName: text;
+   razorpayKeyId: text;
+   razorpayKeySecret: text;
+   schoolName: text;
+   stripePublishableKey: text;
+   stripeSecretKey: text;
+   termEndDate: int;
+   termStartDate: int;
+ };
+type SchoolEvent = 
+ record {
+   createdAt: int;
+   description: text;
+   eventDate: int;
+   eventType: variant {
+                activity;
+                exam;
+                holiday;
+                meeting;
+              };
+   id: nat;
+   title: text;
+ };
+type Reminder = 
+ record {
+   id: nat;
+   isRead: bool;
+   message: text;
+   reminderType: text;
+   sentAt: int;
+   sentBy: text;
+   targetRole: text;
+   title: text;
+ };
+type PublicSchoolSettings = 
+ record {
+   academicYear: text;
+   accentColor: text;
+   address: text;
+   currentTerm: text;
+   logoUrl: text;
+   phone: text;
+   primaryColor: text;
+   principalName: text;
+   razorpayKeyId: text;
+   schoolName: text;
+   stripePublishableKey: text;
+   termEndDate: int;
+   termStartDate: int;
+ };
+type PaymentConfig = 
+ record {
+   razorpayKeyId: text;
+   razorpayKeySecret: text;
+   stripePublishableKey: text;
+   stripeSecretKey: text;
+ };
+type Parent = 
+ record {
+   email: text;
+   id: nat;
+   name: text;
+   phone: text;
+   profileImageId: opt text;
+   studentId: nat;
+ };
+type Notification = 
+ record {
+   createdAt: text;
+   message: text;
+   notificationId: nat;
+   targetRole: text;
+   title: text;
+ };
+type Message = 
+ record {
+   body: text;
+   fromRole: text;
+   id: nat;
+   isRead: bool;
+   sentAt: int;
+   subject: text;
+   toRole: text;
+ };
+type Grade = 
+ record {
+   courseId: nat;
+   gradeId: nat;
+   gradedAt: text;
+   letterGrade: text;
+   remarks: text;
+   score: float64;
+   studentId: nat;
+ };
+type Fee = 
+ record {
+   amount: float64;
+   dueDate: text;
+   feeId: nat;
+   feeType: text;
+   paidDate: opt text;
+   status: text;
+   studentId: nat;
+ };
+type ExamResult = 
+ record {
+   examId: nat;
+   id: nat;
+   maxScore: float64;
+   recordedAt: int;
+   remarks: text;
+   score: float64;
+   studentId: nat;
+ };
+type Exam = 
+ record {
+   courseId: nat;
+   examDate: text;
+   examId: nat;
+   examPaperFileId: opt text;
+   examPaperType: text;
+   title: text;
+   totalMarks: nat;
+   venue: text;
+ };
+type DisciplinaryRecord = 
+ record {
+   actionTaken: text;
+   description: text;
+   id: nat;
+   incidentDate: int;
+   incidentType: variant {
+                   counseling;
+                   expulsion;
+                   suspension;
+                   warning;
+                 };
+   recordedAt: int;
+   recordedBy: text;
+   studentId: nat;
+ };
+type Course = 
+ record {
+   courseId: nat;
+   description: text;
+   teacherId: nat;
+   title: text;
+ };
+type BrandingSettings = 
+ record {
+   accentColor: text;
+   logoUrl: text;
+   primaryColor: text;
+ };
+type BorrowRecord = 
+ record {
+   bookId: nat;
+   borrowDate: text;
+   borrowId: nat;
+   returnDate: text;
+   returned: bool;
+   studentId: nat;
+ };
+type Book = 
+ record {
+   author: text;
+   availableCopies: nat;
+   id: nat;
+   isbn: text;
+   title: text;
+   totalCopies: nat;
+ };
+type BackupData = 
+ record {
+   attendanceRecords: vec AttendanceRecord;
+   books: vec Book;
+   borrowRecords: vec BorrowRecord;
+   examResults: vec ExamResult;
+   exportedAt: int;
+   fees: vec Fee;
+   grades: vec Grade;
+   parents: vec Parent;
+   students: vec Student;
+   teachers: vec Teacher;
+ };
+type AttendanceRecord = 
+ record {
+   attendanceId: nat;
+   classDate: text;
+   status: text;
+   studentId: nat;
+ };
+type AssignmentSubmission = 
+ record {
+   assignmentId: nat;
+   content: text;
+   fileId: opt text;
+   fileType: text;
+   studentId: nat;
+   submissionId: nat;
+   submittedAt: int;
+ };
+type Assignment = 
+ record {
+   assignmentId: nat;
+   courseId: nat;
+   description: text;
+   dueDate: text;
+   title: text;
+ };
+type Announcement = 
+ record {
+   announcementId: nat;
+   content: text;
+   courseId: nat;
+   createdAt: text;
+   title: text;
+ };
+type AdminProfile = 
+ record {
+   email: text;
+   name: text;
+   profileImageId: opt text;
+   role: text;
+ };
+service : {
+  _immutableObjectStorageBlobsAreLive: (hashes: vec blob) -> (vec bool) query;
+  _immutableObjectStorageBlobsToDelete: () -> (vec blob) query;
+  _immutableObjectStorageConfirmBlobDeletion: (blobs: vec blob) -> ();
+  _immutableObjectStorageCreateCertificate: (blobHash: text) ->
+   (_ImmutableObjectStorageCreateCertificateResult);
+  _immutableObjectStorageRefillCashier: (refillInformation:
+   opt _ImmutableObjectStorageRefillInformation) ->
+   (_ImmutableObjectStorageRefillResult);
+  _immutableObjectStorageUpdateGatewayPrincipals: () -> ();
+  _initializeAccessControl: () -> ();
+  addAnnouncement: (courseId: nat, title: text, content: text, createdAt:
+   text) -> (nat);
+  addAssignment: (courseId: nat, title: text, description: text, dueDate:
+   text) -> (nat);
+  addBook: (title: text, author: text, isbn: text, totalCopies: nat) -> (nat);
+  addCallRequest: (studentId: nat, teacherId: nat, offer: text) -> (nat);
+  addCourse: (title: text, description: text, teacherId: nat) -> (nat);
+  addDisciplinaryRecord: (studentId: nat, incidentDate: int, incidentType:
+   variant {
+     counseling;
+     expulsion;
+     suspension;
+     warning;
+   }, description: text, actionTaken: text, recordedBy: text) -> (nat);
+  addEvent: (title: text, description: text, eventDate: int, eventType:
+   variant {
+     activity;
+     exam;
+     holiday;
+     meeting;
+   }) -> (nat);
+  addExam: (courseId: nat, title: text, examDate: text, totalMarks: nat,
+   venue: text) -> (nat);
+  addExamResult: (examId: nat, studentId: nat, score: float64, maxScore:
+   float64, remarks: text) -> (nat);
+  addFee: (studentId: nat, amount: float64, feeType: text, status: text,
+   dueDate: text) -> (nat);
+  addGrade: (studentId: nat, courseId: nat, score: float64, letterGrade:
+   text, remarks: text, gradedAt: text) -> (nat);
+  addNotification: (targetRole: text, title: text, message: text, createdAt:
+   text) -> (nat);
+  addParent: (name: text, email: text, phone: text, studentId: nat) -> (nat);
+  addReminder: (title: text, message: text, reminderType: text, targetRole:
+   text) -> (nat);
+  addStudent: (name: text, email: text, grade: text, classSection: text) ->
+   (nat);
+  addStudyMaterial: (courseId: nat, title: text, description: text,
+   resourceUrl: text, resourceType: variant {
+                                      document;
+                                      link;
+                                      pdf;
+                                      video;
+                                    }, uploadedBy: nat) -> (nat);
+  addTeacher: (name: text, email: text, subject: text) -> (nat);
+  addTimetableEntry: (courseId: nat, teacherId: nat, dayOfWeek: text,
+   startTime: text, endTime: text, room: text) -> (nat);
+  assignCallerUserRole: (user: principal, role: UserRole) -> ();
+  borrowBook: (studentId: nat, bookId: nat, borrowDate: text, returnDate:
+   text) -> (opt nat);
+  createCheckoutSession: (items: vec ShoppingItem, successUrl: text,
+   cancelUrl: text) -> (text);
+  createCredential: (username: text, hashedPassword: text, role: text,
+   principalId: text) -> (bool);
+  deleteBook: (id: nat) -> (bool);
+  deleteCourse: (id: nat) -> (bool);
+  deleteCredential: (username: text) -> (bool);
+  deleteDisciplinaryRecord: (id: nat) -> (bool);
+  deleteEvent: (id: nat) -> (bool);
+  deleteExam: (examId: nat) -> (bool);
+  deleteFee: (feeId: nat) -> (bool);
+  deleteGrade: (gradeId: nat) -> (bool);
+  deleteMessage: (id: nat) -> (bool);
+  deleteParent: (id: nat) -> (bool);
+  deleteStudent: (id: nat) -> (bool);
+  deleteStudyMaterial: (id: nat) -> (bool);
+  deleteTeacher: (id: nat) -> (bool);
+  deleteTimetableEntry: (entryId: nat) -> (bool);
+  editAttendanceRecord: (attendanceId: nat, newStatus: text, teacherId: 
+   nat, date: text) -> (bool);
+  enrollStudentInCourse: (studentId: nat, courseId: nat) -> (bool);
+  getAdminProfile: () -> (opt AdminProfile) query;
+  getAnnouncements: () -> (vec Announcement) query;
+  getAssignmentSubmissions: (assignmentId: nat) ->
+   (vec AssignmentSubmission) query;
+  getAssignments: () -> (vec Assignment) query;
+  getAttendance: () -> (vec AttendanceRecord) query;
+  getBackupData: () -> (BackupData) query;
+  getBooks: () -> (vec Book) query;
+  getBorrowRecords: () -> (vec BorrowRecord) query;
+  getCallRequests: () -> (vec WebRTCCallRequest) query;
+  getCallerUserProfile: () -> (opt UserProfile) query;
+  getCallerUserRole: () -> (UserRole) query;
+  getCourseAssignments: (courseId: nat) -> (vec Assignment) query;
+  getCourseExams: (courseId: nat) -> (vec Exam) query;
+  getCourseGrades: (courseId: nat) -> (vec Grade) query;
+  getCourseStudents: (courseId: nat) -> (vec Student) query;
+  getCourseStudyMaterials: (courseId: nat) -> (vec StudyMaterial) query;
+  getCourseTimetable: (courseId: nat) -> (vec TimetableEntry) query;
+  getCourses: () -> (vec Course) query;
+  getCredential: (username: text, hashedPassword: text) ->
+   (opt record {
+          principalId: text;
+          role: text;
+        });
+  getDashboardStats: () ->
+   (record {
+      activeBorrows: nat;
+      totalBooks: nat;
+      totalCourses: nat;
+      totalStudents: nat;
+      totalTeachers: nat;
+    }) query;
+  getDisciplinaryRecords: () -> (vec DisciplinaryRecord) query;
+  getEvents: () -> (vec SchoolEvent) query;
+  getExamResults: () -> (vec ExamResult) query;
+  getExams: () -> (vec Exam) query;
+  getFees: () -> (vec Fee) query;
+  getGrades: () -> (vec Grade) query;
+  getMessages: () -> (vec Message) query;
+  getMessagesByRole: (role: text) -> (vec Message) query;
+  getNotifications: () -> (vec Notification) query;
+  getNotificationsByRole: (role: text) -> (vec Notification) query;
+  getParentById: (id: nat) -> (opt Parent) query;
+  getParents: () -> (vec Parent) query;
+  getReminders: () -> (vec Reminder) query;
+  getSchoolSettings: () -> (opt PublicSchoolSettings) query;
+  getStripeSessionStatus: (sessionId: text) -> (StripeSessionStatus);
+  getStudent: (id: nat) -> (opt Student) query;
+  getStudentAttendance: (studentId: nat) -> (vec AttendanceRecord) query;
+  getStudentBorrows: (studentId: nat) -> (vec BorrowRecord) query;
+  getStudentCourses: (studentId: nat) -> (vec Course) query;
+  getStudentDisciplinaryRecords: (studentId: nat) ->
+   (vec DisciplinaryRecord) query;
+  getStudentExamResults: (studentId: nat) -> (vec ExamResult) query;
+  getStudentFees: (studentId: nat) -> (vec Fee) query;
+  getStudentGrades: (studentId: nat) -> (vec Grade) query;
+  getStudentSubmissions: (studentId: nat) -> (vec AssignmentSubmission) query;
+  getStudents: () -> (vec Student) query;
+  getStudyMaterials: () -> (vec StudyMaterial) query;
+  getSubmissions: () -> (vec AssignmentSubmission) query;
+  getTeacher: (id: nat) -> (opt Teacher) query;
+  getTeacherAttendanceEditCount: (teacherId: nat, date: text) -> (nat) query;
+  getTeachers: () -> (vec Teacher) query;
+  getTimetable: () -> (vec TimetableEntry) query;
+  getUnreadReminderCount: () -> (nat) query;
+  getUserProfile: (user: principal) -> (opt UserProfile) query;
+  isCallerAdmin: () -> (bool) query;
+  isStripeConfigured: () -> (bool) query;
+  listCredentials: () -> (vec record {
+                                role: text;
+                                username: text;
+                              }) query;
+  markAllRemindersRead: () -> ();
+  markAttendance: (studentId: nat, classDate: text, status: text) -> (nat);
+  markFeePaid: (feeId: nat, paidDate: text) -> (bool);
+  markMessageRead: (id: nat) -> (bool);
+  markReminderRead: (id: nat) -> (bool);
+  returnBook: (borrowId: nat) -> (bool);
+  saveAdminProfile: (name: text, email: text, role: text) -> ();
+  saveCallerUserProfile: (profile: UserProfile) -> ();
+  savePaymentConfig: (config: PaymentConfig) -> ();
+  saveSchoolBranding: (branding: BrandingSettings) -> ();
+  saveSchoolSettings: (settings: SchoolSettings) -> ();
+  sendMessage: (fromRole: text, toRole: text, subject: text, body: text) ->
+   (nat);
+  setStripeConfiguration: (config: StripeConfiguration) -> ();
+  submitAssignment: (assignmentId: nat, studentId: nat, content: text,
+   fileId: opt text, fileType: text) -> (nat);
+  transform: (input: TransformationInput) -> (TransformationOutput) query;
+  updateAdminProfileImage: (imageId: text) -> ();
+  updateCallRequest: (id: nat, answer: text, status: text) -> (bool);
+  updateCredentialPassword: (username: text, newHashedPassword: text) ->
+   (bool);
+  updateGrade: (gradeId: nat, studentId: nat, courseId: nat, score: float64,
+   letterGrade: text, remarks: text, gradedAt: text) -> (bool);
+  updateParent: (id: nat, name: text, email: text, phone: text, studentId:
+   nat) -> (bool);
+  updateParentProfileImage: (id: nat, imageId: text) -> (bool);
+  updateStudent: (id: nat, name: text, email: text, grade: text,
+   classSection: text) -> (bool);
+  updateStudentProfileImage: (id: nat, imageId: text) -> (bool);
+  updateTeacher: (id: nat, name: text, email: text, subject: text) -> (bool);
+  updateTeacherProfileImage: (id: nat, imageId: text) -> (bool);
+}

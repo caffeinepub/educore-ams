@@ -1,6 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Award, BookOpen, GraduationCap, Users } from "lucide-react";
+import {
+  Award,
+  BookOpen,
+  Fingerprint,
+  GraduationCap,
+  Lock,
+  LogIn,
+  Shield,
+  Users,
+} from "lucide-react";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 
 export default function LoginPage() {
@@ -73,6 +82,36 @@ export default function LoginPage() {
               ))}
             </div>
 
+            {/* How it works */}
+            <div
+              className="mb-6 p-4 rounded-xl"
+              style={{
+                backgroundColor: "rgba(37,99,235,0.08)",
+                border: "1px solid rgba(37,99,235,0.2)",
+              }}
+            >
+              <p className="text-xs font-semibold text-blue-400 mb-3 uppercase tracking-wide">
+                How it works
+              </p>
+              <div className="space-y-2">
+                {[
+                  "Click Sign In below",
+                  "Authenticate with Internet Identity",
+                  "Access your personalized dashboard",
+                ].map((step, i) => (
+                  <div key={step} className="flex items-center gap-3">
+                    <div
+                      className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0"
+                      style={{ backgroundColor: "#2563EB" }}
+                    >
+                      {i + 1}
+                    </div>
+                    <p className="text-slate-300 text-xs">{step}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {loginError && (
               <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
                 <p className="text-red-400 text-sm">{loginError.message}</p>
@@ -80,12 +119,13 @@ export default function LoginPage() {
             )}
 
             <Button
-              className="w-full h-12 text-base font-semibold"
+              className="w-full h-12 text-base font-semibold flex items-center justify-center gap-2"
               style={{ backgroundColor: "#2563EB" }}
               onClick={login}
               disabled={isLoggingIn || isInitializing}
               data-ocid="login.submit_button"
             >
+              <LogIn size={18} />
               {isLoggingIn
                 ? "Connecting..."
                 : isInitializing
@@ -93,9 +133,20 @@ export default function LoginPage() {
                   : "Sign in with Internet Identity"}
             </Button>
 
-            <p className="text-center text-xs text-slate-500 mt-4">
-              Secured by Internet Computer Protocol
-            </p>
+            <div className="flex items-center justify-center gap-1.5 mt-4">
+              <Shield size={11} className="text-slate-500" />
+              <p className="text-center text-xs text-slate-500">
+                Secured by Internet Computer Protocol
+              </p>
+              <Lock size={11} className="text-slate-500" />
+            </div>
+
+            <div className="flex items-center justify-center gap-1.5 mt-2">
+              <Fingerprint size={13} className="text-blue-500/60" />
+              <p className="text-center text-xs text-slate-600">
+                Powered by Internet Identity
+              </p>
+            </div>
           </CardContent>
         </Card>
         <p className="text-center text-xs text-slate-600 mt-6">

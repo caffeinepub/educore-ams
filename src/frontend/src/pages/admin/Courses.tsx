@@ -20,25 +20,30 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, ChevronUp, Plus, Trash2, Users } from "lucide-react";
+import { Fragment, useState } from "react";
 import { toast } from "sonner";
+import type { Course } from "../../backend";
 import {
   useAddAssignment,
   useAddCourse,
   useAssignments,
   useCourses,
   useDeleteCourse,
+  useEnrollStudent,
+  useStudents,
   useTeachers,
 } from "../../hooks/useQueries";
 
 export default function Courses() {
   const { data: courses, isLoading } = useCourses();
   const { data: teachers } = useTeachers();
+  const { data: students } = useStudents();
   const { data: assignments } = useAssignments();
   const addCourseMut = useAddCourse();
   const deleteCourseMut = useDeleteCourse();
   const addAssignmentMut = useAddAssignment();
+  const enrollMut = useEnrollStudent();
 
   const [courseForm, setCourseForm] = useState({
     title: "",
@@ -46,6 +51,8 @@ export default function Courses() {
     teacherId: "",
   });
   const [expandedCourse, setExpandedCourse] = useState<bigint | null>(null);
+  const [enrollingCourse, setEnrollingCourse] = useState<bigint | null>(null);
+  const [enrollStudentId, setEnrollStudentId] = useState("");
   const [assignmentForms, setAssignmentForms] = useState<
     Record<string, { title: string; description: string; dueDate: string }>
   >({});
@@ -67,6 +74,20 @@ export default function Courses() {
   const handleDeleteCourse = async (id: bigint) => {
     await deleteCourseMut.mutateAsync(id);
     toast.success("Course deleted");
+  };
+
+  const handleEnrollStudent = async (courseId: bigint) => {
+    if (!enrollStudentId) {
+      toast.error("Select a student to enroll");
+      return;
+    }
+    await enrollMut.mutateAsync({
+      studentId: BigInt(enrollStudentId),
+      courseId,
+    });
+    toast.success("Student enrolled");
+    setEnrollStudentId("");
+    setEnrollingCourse(null);
   };
 
   const handleAddAssignment = async (courseId: bigint) => {
@@ -201,17 +222,15 @@ export default function Courses() {
                   </TableCell>
                 </TableRow>
               ) : (
-                courses?.map((c, i) => {
+                courses?.map((c: Course, i) => {
                   const teacher = teachers?.find((t) => t.id === c.teacherId);
                   const courseAssignments =
                     assignments?.filter((a) => a.courseId === c.courseId) ?? [];
                   const isExpanded = expandedCourse === c.courseId;
+                  const isEnrolling = enrollingCourse === c.courseId;
                   return (
-                    <>
-                      <TableRow
-                        key={String(c.courseId)}
-                        data-ocid={`courses.item.${i + 1}`}
-                      >
+                    <Fragment key={String(c.courseId)}>
+                      <TableRow data-ocid={`courses.item.${i + 1}`}>
                         <TableCell className="font-medium">{c.title}</TableCell>
                         <TableCell>
                           {teacher?.name ?? `#${String(c.teacherId)}`}
@@ -222,7 +241,7 @@ export default function Courses() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <div className="flex gap-1">
+                          <div className="flex gap-1 flex-wrap">
                             <Button
                               variant="outline"
                               size="sm"
@@ -241,6 +260,19 @@ export default function Courses() {
                               Assignments
                             </Button>
                             <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setEnrollingCourse(
+                                  isEnrolling ? null : c.courseId,
+                                )
+                              }
+                              data-ocid={`courses.enroll.toggle.${i + 1}`}
+                            >
+                              <Users size={13} className="mr-1" />
+                              Enroll
+                            </Button>
+                            <Button
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7 text-destructive hover:text-destructive"
@@ -252,6 +284,51 @@ export default function Courses() {
                           </div>
                         </TableCell>
                       </TableRow>
+
+                      {isEnrolling && (
+                        <TableRow key={`${String(c.courseId)}-enroll`}>
+                          <TableCell colSpan={4} className="bg-muted/20 p-4">
+                            <div className="flex gap-2 items-end">
+                              <div className="flex-1">
+                                <Label className="text-xs mb-1 block">
+                                  Enroll Student in {c.title}
+                                </Label>
+                                <Select
+                                  value={enrollStudentId}
+                                  onValueChange={setEnrollStudentId}
+                                >
+                                  <SelectTrigger
+                                    data-ocid={`courses.enroll_student.select.${i + 1}`}
+                                  >
+                                    <SelectValue placeholder="Select student" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {students?.map((s) => (
+                                      <SelectItem
+                                        key={String(s.id)}
+                                        value={String(s.id)}
+                                      >
+                                        {s.name} — Grade {s.grade}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <Button
+                                size="sm"
+                                onClick={() => handleEnrollStudent(c.courseId)}
+                                disabled={enrollMut.isPending}
+                                data-ocid={`courses.enroll_confirm.button.${i + 1}`}
+                              >
+                                {enrollMut.isPending
+                                  ? "Enrolling..."
+                                  : "Enroll"}
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )}
+
                       {isExpanded && (
                         <TableRow key={`${String(c.courseId)}-expanded`}>
                           <TableCell colSpan={4} className="bg-muted/30 p-4">
@@ -336,7 +413,7 @@ export default function Courses() {
                           </TableCell>
                         </TableRow>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })
               )}

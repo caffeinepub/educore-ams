@@ -1,4 +1,3 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
   Popover,
@@ -15,39 +14,30 @@ import {
 import { Bell, Menu } from "lucide-react";
 import type { Role } from "../App";
 import { useNotifications } from "../hooks/useQueries";
+import ProfileDropdown from "./ProfileDropdown";
 
 interface TopBarProps {
   role: Role;
   onRoleChange: (role: Role) => void;
   pageTitle: string;
   onMenuToggle: () => void;
+  onLogout: () => void;
+  onEditProfile: () => void;
 }
-
-const roleColors: Record<Role, string> = {
-  Admin: "bg-blue-100 text-blue-700",
-  Teacher: "bg-emerald-100 text-emerald-700",
-  Student: "bg-purple-100 text-purple-700",
-  Parent: "bg-rose-100 text-rose-700",
-};
-
-const roleInitials: Record<Role, string> = {
-  Admin: "AD",
-  Teacher: "TC",
-  Student: "ST",
-  Parent: "PR",
-};
 
 export default function TopBar({
   role,
   onRoleChange,
   pageTitle,
   onMenuToggle,
+  onLogout,
+  onEditProfile,
 }: TopBarProps) {
   const { data: notifications } = useNotifications();
   const notifCount = notifications?.length ?? 0;
 
   return (
-    <header className="fixed top-0 right-0 left-0 md:left-60 h-16 bg-white/95 backdrop-blur-sm border-b border-border shadow-sm flex items-center px-3 md:px-6 justify-between z-30">
+    <header className="fixed top-0 right-0 left-0 md:left-60 h-16 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm flex items-center px-3 md:px-6 justify-between z-30">
       <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
         <button
           type="button"
@@ -143,13 +133,7 @@ export default function TopBar({
           </SelectContent>
         </Select>
 
-        <Avatar className="h-8 w-8 flex-shrink-0">
-          <AvatarFallback
-            className={`text-xs font-semibold ${roleColors[role]}`}
-          >
-            {roleInitials[role]}
-          </AvatarFallback>
-        </Avatar>
+        <ProfileDropdown onLogout={onLogout} onEditProfile={onEditProfile} />
       </div>
     </header>
   );

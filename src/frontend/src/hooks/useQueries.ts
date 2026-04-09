@@ -871,6 +871,8 @@ export function useSavePaymentConfig() {
     mutationFn: async (p: {
       stripePublishableKey: string;
       stripeSecretKey: string;
+      razorpayKeyId: string;
+      razorpayKeySecret: string;
     }) => {
       await actor.savePaymentConfig(p);
       if (p.stripeSecretKey) {
@@ -902,5 +904,244 @@ export function useCreateCheckoutSession() {
       successUrl: string;
       cancelUrl: string;
     }) => actor.createCheckoutSession(p.items, p.successUrl, p.cancelUrl),
+  });
+}
+
+// ── Parents ───────────────────────────────────────────────────────────────────
+
+export function useParents() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["parents"],
+    queryFn: async () => actor.getParents(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useCreateParent() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      name: string;
+      email: string;
+      phone: string;
+      studentId: bigint;
+    }) => actor.addParent(p.name, p.email, p.phone, p.studentId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["parents"] }),
+  });
+}
+
+export function useUpdateParent() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      id: bigint;
+      name: string;
+      email: string;
+      phone: string;
+      studentId: bigint;
+    }) => actor.updateParent(p.id, p.name, p.email, p.phone, p.studentId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["parents"] }),
+  });
+}
+
+export function useDeleteParent() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.deleteParent(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["parents"] }),
+  });
+}
+
+// ── Credentials ───────────────────────────────────────────────────────────────
+
+export function useListCredentials() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["credentials"],
+    queryFn: async () =>
+      actor.listCredentials() as Promise<
+        Array<{ username: string; role: string }>
+      >,
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useCreateCredential() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      username: string;
+      hashedPassword: string;
+      role: string;
+      principalId: string;
+    }) =>
+      actor.createCredential(
+        p.username,
+        p.hashedPassword,
+        p.role,
+        p.principalId,
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["credentials"] }),
+  });
+}
+
+export function useDeleteCredential() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (username: string) => actor.deleteCredential(username),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["credentials"] }),
+  });
+}
+
+// ── Call Requests (WebRTC) ────────────────────────────────────────────────────
+
+export function useGetCallRequests() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["callRequests"],
+    queryFn: async () =>
+      actor.getCallRequests() as Promise<
+        Array<{
+          id: bigint;
+          studentId: bigint;
+          teacherId: bigint;
+          offer: string;
+          answer: string;
+          status: string;
+          createdAt: bigint;
+        }>
+      >,
+    enabled: !!actor && !isFetching,
+    refetchInterval: 5000,
+  });
+}
+
+export function useAddCallRequest() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { studentId: bigint; teacherId: bigint; offer: string }) =>
+      actor.addCallRequest(
+        p.studentId,
+        p.teacherId,
+        p.offer,
+      ) as Promise<bigint>,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["callRequests"] }),
+  });
+}
+
+export function useUpdateCallRequest() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { id: bigint; status: string; answer: string }) =>
+      actor.updateCallRequest(p.id, p.status, p.answer) as Promise<boolean>,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["callRequests"] }),
+  });
+}
+
+// ── Caller User Profile (backend-driven) ──────────────────────────────────────
+
+export function useGetCallerUserProfile() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["callerUserProfile"],
+    queryFn: async () => {
+      const result = (await actor.getCallerUserProfile()) as
+        | []
+        | [{ name: string; role: string; linkedId: [] | [bigint] }];
+      return result.length > 0 ? result[0] : null;
+    },
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useSaveCallerUserProfile() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { name: string; role: string; linkedId: [] | [bigint] }) =>
+      actor.saveCallerUserProfile(p),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["callerUserProfile"] }),
+  });
+}
+
+// ── Reminders ─────────────────────────────────────────────────────────────────
+
+export function useReminders() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["reminders"],
+    queryFn: async () => actor.getReminders(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useUnreadReminderCount() {
+  const { actor, isFetching } = useActorAny();
+  return useQuery({
+    queryKey: ["unreadReminderCount"],
+    queryFn: async () => actor.getUnreadReminderCount(),
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useAddReminder() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: {
+      title: string;
+      message: string;
+      reminderType: string;
+      targetRole: string;
+    }) => actor.addReminder(p.title, p.message, p.reminderType, p.targetRole),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["reminders"] }),
+        qc.invalidateQueries({ queryKey: ["unreadReminderCount"] }),
+      ]),
+  });
+}
+
+export function useMarkReminderRead() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: bigint) => actor.markReminderRead(id),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["reminders"] }),
+        qc.invalidateQueries({ queryKey: ["unreadReminderCount"] }),
+      ]),
+  });
+}
+
+export function useMarkAllRemindersRead() {
+  const { actor } = useActorAny();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => actor.markAllRemindersRead(),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["reminders"] }),
+        qc.invalidateQueries({ queryKey: ["unreadReminderCount"] }),
+      ]),
+  });
+}
+
+// Note: Backend has no deleteNotification or markNotificationRead.
+// UI handles deletion locally via optimistic filtering.
+export function useDeleteNotification() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (_id: bigint) => true as boolean,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   });
 }

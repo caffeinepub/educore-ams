@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import type { Fee } from "../../backend";
 import {
   useAddFee,
   useCreateCheckoutSession,
@@ -63,11 +64,11 @@ import { exportToCSV } from "../../utils/csv";
 import { exportToExcel } from "../../utils/excelExport";
 import { exportToPDF } from "../../utils/pdfExport";
 
-const statusBadge: Record<string, string> = {
-  paid: "bg-emerald-100 text-emerald-700",
-  pending: "bg-amber-100 text-amber-700",
-  overdue: "bg-red-100 text-red-700",
-};
+function statusClass(status: string) {
+  if (status === "paid") return "bg-emerald-100 text-emerald-700";
+  if (status === "overdue") return "bg-red-100 text-red-700";
+  return "bg-amber-100 text-amber-700";
+}
 
 const FEE_TYPES = [
   "Tuition",
@@ -142,11 +143,7 @@ export default function Fees() {
     toast.success("Fee marked as paid");
   };
 
-  const handlePayNow = async (fee: {
-    feeId: bigint;
-    feeType: string;
-    amount: number;
-  }) => {
+  const handlePayNow = async (fee: Fee) => {
     if (!stripeConfigured) {
       toast.error("Please configure Stripe in Settings first");
       return;
@@ -187,32 +184,19 @@ export default function Fees() {
       paidDate: f.paidDate ?? "",
     }));
 
+  const EXPORT_COLS = [
+    { header: "Student", key: "student" },
+    { header: "Amount (₹)", key: "amount" },
+    { header: "Type", key: "feeType" },
+    { header: "Status", key: "status" },
+    { header: "Due Date", key: "dueDate" },
+  ];
+
   const handleExportCSV = () => exportToCSV(getExportData(), "fees.csv");
   const handleExportPDF = () =>
-    exportToPDF(
-      "Fee Records",
-      [
-        { header: "Student", key: "student" },
-        { header: "Amount", key: "amount" },
-        { header: "Type", key: "feeType" },
-        { header: "Status", key: "status" },
-        { header: "Due Date", key: "dueDate" },
-      ],
-      getExportData(),
-      "fees.pdf",
-    );
+    exportToPDF("Fee Records", EXPORT_COLS, getExportData(), "fees.pdf");
   const handleExportExcel = () =>
-    exportToExcel(
-      [
-        { header: "Student", key: "student" },
-        { header: "Amount", key: "amount" },
-        { header: "Type", key: "feeType" },
-        { header: "Status", key: "status" },
-        { header: "Due Date", key: "dueDate" },
-      ],
-      getExportData(),
-      "fees.xls",
-    );
+    exportToExcel(EXPORT_COLS, getExportData(), "fees.xls");
 
   return (
     <div className="space-y-6" data-ocid="fees.page">
@@ -220,21 +204,21 @@ export default function Fees() {
       <div
         className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border ${
           stripeConfigured
-            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-            : "bg-amber-50 border-amber-200 text-amber-800"
+            ? "bg-emerald-100/60 border-emerald-200 text-emerald-800"
+            : "bg-amber-100/60 border-amber-200 text-amber-800"
         }`}
         data-ocid="fees.stripe_status.panel"
       >
         {stripeConfigured ? (
           <>
-            <CheckCircle2 size={15} className="text-emerald-600" />
+            <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
             <span>
               Stripe payment gateway is active — students can pay fees online.
             </span>
           </>
         ) : (
           <>
-            <XCircle size={15} className="text-amber-600" />
+            <XCircle size={15} className="text-amber-600 shrink-0" />
             <span>
               Stripe is not configured.{" "}
               <strong>Go to Settings → Payment</strong> to add your API keys and
@@ -244,6 +228,7 @@ export default function Fees() {
         )}
       </div>
 
+      {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
           {
@@ -252,7 +237,7 @@ export default function Fees() {
             cls: "text-emerald-700",
           },
           { label: "Pending", value: totalPending, cls: "text-amber-700" },
-          { label: "Overdue", value: totalOverdue, cls: "text-red-700" },
+          { label: "Overdue", value: totalOverdue, cls: "text-destructive" },
         ].map(({ label, value, cls }) => (
           <Card
             key={label}
@@ -310,7 +295,7 @@ export default function Fees() {
                 <TableRow>
                   <TableHead>Student</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead>Amount</TableHead>
+                  <TableHead>Amount (₹)</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Due Date</TableHead>
                   <TableHead>Paid Date</TableHead>
@@ -350,7 +335,7 @@ export default function Fees() {
                         <TableCell>
                           <Badge
                             variant="secondary"
-                            className={statusBadge[f.status] ?? ""}
+                            className={statusClass(f.status)}
                           >
                             {f.status.charAt(0).toUpperCase() +
                               f.status.slice(1)}
@@ -376,7 +361,7 @@ export default function Fees() {
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="h-7 px-2 text-xs gap-1 text-blue-700 border-blue-200 hover:bg-blue-50"
+                                  className="h-7 px-2 text-xs gap-1"
                                   onClick={() => handlePayNow(f)}
                                   disabled={isPaying || checkoutMut.isPending}
                                   data-ocid={`fees.paynow_button.${i + 1}`}
@@ -415,6 +400,7 @@ export default function Fees() {
         </CardContent>
       </Card>
 
+      {/* Add Fee Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent data-ocid="fees.dialog">
           <DialogHeader>
@@ -520,6 +506,7 @@ export default function Fees() {
         </DialogContent>
       </Dialog>
 
+      {/* Delete Confirmation */}
       <AlertDialog
         open={deleteId !== null}
         onOpenChange={() => setDeleteId(null)}

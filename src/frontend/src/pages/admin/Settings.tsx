@@ -12,8 +12,11 @@ import {
   Eye,
   EyeOff,
   Palette,
+  Plus,
   Save,
   School,
+  Shield,
+  X as XIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -27,6 +30,7 @@ import {
   useStudents,
   useTeachers,
 } from "../../hooks/useQueries";
+import { useUserProfile } from "../../hooks/useUserProfile";
 
 function bigintToDateStr(ts: bigint): string {
   if (!ts) return "";
@@ -57,6 +61,21 @@ const defaultForm: SettingsForm = {
 
 export default function Settings() {
   const { data: settings, isLoading } = useSchoolSettings();
+  const { adminEmails, saveAdminEmails } = useUserProfile();
+  const [newAdminEmail, setNewAdminEmail] = useState("");
+
+  const handleAddAdminEmail = () => {
+    const email = newAdminEmail.trim().toLowerCase();
+    if (!email || adminEmails.includes(email)) return;
+    saveAdminEmails([...adminEmails, email]);
+    setNewAdminEmail("");
+    toast.success("Admin email added");
+  };
+
+  const handleRemoveAdminEmail = (email: string) => {
+    saveAdminEmails(adminEmails.filter((e) => e !== email));
+    toast.success("Admin email removed");
+  };
   const { data: stripeConfigured } = useIsStripeConfigured();
   const saveMut = useSaveSchoolSettings();
   const brandingMut = useSaveSchoolBranding();
@@ -184,6 +203,9 @@ export default function Settings() {
   const [stripePubKey, setStripePubKey] = useState("");
   const [stripeSecretKey, setStripeSecretKey] = useState("");
   const [showSecret, setShowSecret] = useState(false);
+  const [razorpayKeyId, setRazorpayKeyId] = useState("");
+  const [razorpayKeySecret, setRazorpayKeySecret] = useState("");
+  const [showRazorSecret, setShowRazorSecret] = useState(false);
 
   useEffect(() => {
     if (settings) {
@@ -203,6 +225,7 @@ export default function Settings() {
       if (settings.accentColor) setAccentColor(settings.accentColor);
       if (settings.stripePublishableKey)
         setStripePubKey(settings.stripePublishableKey);
+      if (settings.razorpayKeyId) setRazorpayKeyId(settings.razorpayKeyId);
     }
   }, [settings]);
 
@@ -236,13 +259,11 @@ export default function Settings() {
   };
 
   const handleSavePayment = async () => {
-    if (!stripePubKey || !stripeSecretKey) {
-      toast.error("Both Stripe keys are required");
-      return;
-    }
     await paymentMut.mutateAsync({
       stripePublishableKey: stripePubKey,
       stripeSecretKey,
+      razorpayKeyId,
+      razorpayKeySecret,
     });
     toast.success("Payment configuration saved");
   };
@@ -422,6 +443,66 @@ export default function Settings() {
                   />
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Admin Email Access */}
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <Shield size={16} className="text-blue-500" />
+                Admin Email Access
+              </CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Users who set their profile email to one of these addresses will
+                automatically receive Admin access.
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="admin@school.edu"
+                  value={newAdminEmail}
+                  onChange={(e) => setNewAdminEmail(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleAddAdminEmail()}
+                  data-ocid="settings.admin_email.input"
+                />
+                <Button
+                  size="sm"
+                  onClick={handleAddAdminEmail}
+                  data-ocid="settings.admin_email.primary_button"
+                >
+                  <Plus size={14} className="mr-1" /> Add
+                </Button>
+              </div>
+              {adminEmails.length === 0 ? (
+                <p
+                  className="text-xs text-muted-foreground"
+                  data-ocid="settings.admin_emails.empty_state"
+                >
+                  No admin emails configured. Add an email above.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {adminEmails.map((email, i) => (
+                    <div
+                      key={email}
+                      className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/50"
+                      data-ocid={`settings.admin_email.item.${i + 1}`}
+                    >
+                      <span className="text-sm">{email}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAdminEmail(email)}
+                        className="text-muted-foreground hover:text-destructive transition-colors"
+                        data-ocid={`settings.admin_email.delete_button.${i + 1}`}
+                      >
+                        <XIcon size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -711,6 +792,70 @@ export default function Settings() {
                 <p className="mt-1">
                   Fees can be paid online using Stripe Checkout. The "Pay Now"
                   button appears on pending fee records.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Razorpay */}
+          <Card className="rounded-xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">
+                Payment Gateway — Razorpay
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm text-blue-800">
+                <p className="font-semibold mb-1">
+                  How to get your Razorpay keys
+                </p>
+                <p className="text-xs">
+                  Log in to{" "}
+                  <a
+                    href="https://dashboard.razorpay.com/app/keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    dashboard.razorpay.com/app/keys
+                  </a>{" "}
+                  and copy your Key ID and Key Secret.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Razorpay Key ID</Label>
+                <Input
+                  data-ocid="settings.razorpay_key_id.input"
+                  placeholder="rzp_live_... or rzp_test_..."
+                  value={razorpayKeyId}
+                  onChange={(e) => setRazorpayKeyId(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Razorpay Key Secret</Label>
+                <div className="relative">
+                  <Input
+                    data-ocid="settings.razorpay_key_secret.input"
+                    type={showRazorSecret ? "text" : "password"}
+                    placeholder="Your Razorpay Key Secret"
+                    value={razorpayKeySecret}
+                    onChange={(e) => setRazorpayKeySecret(e.target.value)}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    onClick={() => setShowRazorSecret((s) => !s)}
+                    aria-label={showRazorSecret ? "Hide secret" : "Show secret"}
+                    data-ocid="settings.razorpay_secret.toggle"
+                  >
+                    {showRazorSecret ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Used for server-side payment verification (₹ INR supported).
                 </p>
               </div>
             </CardContent>

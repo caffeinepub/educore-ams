@@ -1,9 +1,11 @@
 import { Toaster } from "@/components/ui/sonner";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import ProfileModal from "./components/ProfileModal";
 import Sidebar from "./components/Sidebar";
 import TopBar from "./components/TopBar";
 import { useInternetIdentity } from "./hooks/useInternetIdentity";
 import { useSchoolSettings, useSeedData } from "./hooks/useQueries";
+import { useUserProfile } from "./hooks/useUserProfile";
 import LoginPage from "./pages/LoginPage";
 import Messaging from "./pages/Messaging";
 import WebRTCCall from "./pages/WebRTCCall";
@@ -11,6 +13,7 @@ import Analytics from "./pages/admin/Analytics";
 import Attendance from "./pages/admin/Attendance";
 import CalendarPage from "./pages/admin/Calendar";
 import Courses from "./pages/admin/Courses";
+import Credentials from "./pages/admin/Credentials";
 import AdminDashboard from "./pages/admin/Dashboard";
 import DisciplinaryRecords from "./pages/admin/DisciplinaryRecords";
 import ExamResults from "./pages/admin/ExamResults";
@@ -56,6 +59,7 @@ const pageTitles: Record<string, string> = {
   Analytics: "Analytics Dashboard",
   Settings: "School Settings",
   Parents: "Parent Management",
+  Credentials: "User Credentials",
   WebRTCCall: "Video Communication",
   TeacherDashboard: "Teacher Dashboard",
   TeacherTimetable: "My Timetable",
@@ -110,15 +114,27 @@ function LoadingScreen() {
   );
 }
 
-export default function App() {
+function AppContent({
+  identity,
+  clear,
+}: {
+  identity: NonNullable<ReturnType<typeof useInternetIdentity>["identity"]>;
+  clear: () => void;
+}) {
   const [role, setRole] = useState<Role>("Admin");
   const [activePage, setActivePage] = useState<string>("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
-  const { identity, isInitializing, clear } = useInternetIdentity();
-  const isLoggedIn = !!identity;
-
+  const { profile, adminEmails } = useUserProfile();
   const { data: schoolSettings } = useSchoolSettings();
+
+  // Auto-promote to Admin if email matches admin emails list
+  useEffect(() => {
+    if (profile.email && adminEmails.includes(profile.email)) {
+      setRole("Admin");
+    }
+  }, [profile.email, adminEmails]);
 
   const handleRoleChange = (newRole: Role) => {
     setRole(newRole);
@@ -187,6 +203,8 @@ export default function App() {
         return <Settings />;
       case "Parents":
         return <Parents />;
+      case "Credentials":
+        return <Credentials />;
       case "WebRTCCall":
         return <WebRTCCall role={role} />;
       case "TeacherDashboard":
@@ -208,9 +226,6 @@ export default function App() {
     }
   };
 
-  if (isInitializing) return <LoadingScreen />;
-  if (!isLoggedIn) return <LoginPage />;
-
   return (
     <div className="min-h-screen bg-background">
       <SeedInitializer />
@@ -231,11 +246,27 @@ export default function App() {
         onRoleChange={handleRoleChange}
         pageTitle={pageTitles[activePage] ?? activePage}
         onMenuToggle={() => setSidebarOpen((o) => !o)}
+        onLogout={clear}
+        onEditProfile={() => setProfileModalOpen(true)}
       />
       <main className="md:ml-60 pt-16 min-h-screen">
         <div className="p-4 md:p-6">{renderPage()}</div>
       </main>
+      <ProfileModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+      />
       <Toaster />
     </div>
   );
+}
+
+export default function App() {
+  const { identity, isInitializing, clear } = useInternetIdentity();
+  const isLoggedIn = !!identity;
+
+  if (isInitializing) return <LoadingScreen />;
+  if (!isLoggedIn) return <LoginPage />;
+
+  return <AppContent identity={identity} clear={clear} />;
 }

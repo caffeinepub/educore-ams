@@ -32,7 +32,10 @@ import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { Role } from "../../App";
+import type { Variant_exam_meeting_holiday_activity } from "../../backend.d";
 import { useAddEvent, useDeleteEvent, useEvents } from "../../hooks/useQueries";
+
+type EventType = Variant_exam_meeting_holiday_activity;
 
 const EVENT_COLORS: Record<string, string> = {
   exam: "bg-red-100 text-red-700",
@@ -40,6 +43,13 @@ const EVENT_COLORS: Record<string, string> = {
   holiday: "bg-emerald-100 text-emerald-700",
   activity: "bg-purple-100 text-purple-700",
 };
+
+const EVENT_TYPES: Array<{ value: string; label: string }> = [
+  { value: "exam", label: "Exam" },
+  { value: "meeting", label: "Meeting" },
+  { value: "holiday", label: "Holiday" },
+  { value: "activity", label: "Activity" },
+];
 
 const MONTHS = [
   "January",
@@ -115,7 +125,7 @@ export default function CalendarPage({ role }: Props) {
       title: form.title,
       description: form.description,
       eventDate: ts,
-      eventType: form.eventType as string,
+      eventType: form.eventType as EventType,
     });
     toast.success("Event added");
     setDialogOpen(false);
@@ -171,11 +181,11 @@ export default function CalendarPage({ role }: Props) {
             ))}
           </div>
           <div className="grid grid-cols-7 gap-1">
-            {["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
-              .slice(0, firstDay)
-              .map((d) => (
-                <div key={`pad-${d}`} />
-              ))}
+            {/* Padding cells before the first day */}
+            {firstDay > 0 &&
+              ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+                .slice(0, firstDay)
+                .map((d) => <div key={`pad-${d}`} />)}
             {Array.from({ length: daysInMonth }).map((_, i) => {
               const day = i + 1;
               const dayEvents = getEventsForDay(day);
@@ -188,12 +198,12 @@ export default function CalendarPage({ role }: Props) {
                   key={day}
                   className={`min-h-[60px] rounded-lg p-1 border transition-colors ${
                     isToday
-                      ? "border-blue-400 bg-blue-50"
+                      ? "border-primary bg-primary/5"
                       : "border-border bg-card hover:bg-muted/40"
                   }`}
                 >
                   <div
-                    className={`text-xs font-medium mb-1 ${isToday ? "text-blue-600" : "text-foreground"}`}
+                    className={`text-xs font-medium mb-1 ${isToday ? "text-primary" : "text-foreground"}`}
                   >
                     {day}
                   </div>
@@ -202,8 +212,8 @@ export default function CalendarPage({ role }: Props) {
                       <div
                         key={String(ev.id)}
                         className={`text-[10px] px-1 rounded truncate cursor-default group relative ${
-                          EVENT_COLORS[ev.eventType] ??
-                          "bg-slate-100 text-slate-700"
+                          EVENT_COLORS[ev.eventType as string] ??
+                          "bg-muted text-muted-foreground"
                         }`}
                         title={ev.title}
                       >
@@ -213,6 +223,7 @@ export default function CalendarPage({ role }: Props) {
                             type="button"
                             onClick={() => setDeleteId(ev.id)}
                             className="hidden group-hover:inline ml-1 text-red-500 font-bold"
+                            aria-label={`Delete ${ev.title}`}
                             data-ocid="calendar.delete_button"
                           >
                             ×
@@ -269,9 +280,9 @@ export default function CalendarPage({ role }: Props) {
                     <div className="flex items-center gap-2">
                       <Badge
                         variant="secondary"
-                        className={EVENT_COLORS[e.eventType] ?? ""}
+                        className={EVENT_COLORS[e.eventType as string] ?? ""}
                       >
-                        {e.eventType}
+                        {e.eventType as string}
                       </Badge>
                       <span className="text-sm font-medium truncate">
                         {e.title}
@@ -347,17 +358,18 @@ export default function CalendarPage({ role }: Props) {
                 <Select
                   value={form.eventType}
                   onValueChange={(v) =>
-                    setForm((p) => ({ ...p, eventType: v as any }))
+                    setForm((p) => ({ ...p, eventType: v }))
                   }
                 >
                   <SelectTrigger data-ocid="calendar.type.select">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="exam">Exam</SelectItem>
-                    <SelectItem value="meeting">Meeting</SelectItem>
-                    <SelectItem value="holiday">Holiday</SelectItem>
-                    <SelectItem value="activity">Activity</SelectItem>
+                    {EVENT_TYPES.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>
+                        {t.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

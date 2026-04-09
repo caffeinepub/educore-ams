@@ -22,6 +22,7 @@ export interface TransformationOutput {
 }
 export interface PublicSchoolSettings {
     primaryColor: string;
+    razorpayKeyId: string;
     termStartDate: bigint;
     accentColor: string;
     termEndDate: bigint;
@@ -36,6 +37,8 @@ export interface PublicSchoolSettings {
 }
 export interface SchoolSettings {
     primaryColor: string;
+    razorpayKeyId: string;
+    razorpayKeySecret: string;
     termStartDate: bigint;
     accentColor: string;
     stripeSecretKey: string;
@@ -65,11 +68,14 @@ export interface Teacher {
     name: string;
     email: string;
 }
-export interface Course {
-    title: string;
-    description: string;
+export interface WebRTCCallRequest {
+    id: bigint;
+    status: string;
+    studentId: bigint;
+    offer: string;
+    createdAt: bigint;
+    answer: string;
     teacherId: bigint;
-    courseId: bigint;
 }
 export interface Grade {
     studentId: bigint;
@@ -80,6 +86,12 @@ export interface Grade {
     letterGrade: string;
     remarks: string;
 }
+export interface Course {
+    title: string;
+    description: string;
+    teacherId: bigint;
+    courseId: bigint;
+}
 export interface DisciplinaryRecord {
     id: bigint;
     studentId: bigint;
@@ -89,6 +101,22 @@ export interface DisciplinaryRecord {
     actionTaken: string;
     incidentDate: bigint;
     incidentType: Variant_warning_counseling_expulsion_suspension;
+}
+export interface AdminProfile {
+    profileImageId?: string;
+    name: string;
+    role: string;
+    email: string;
+}
+export interface Reminder {
+    id: bigint;
+    title: string;
+    isRead: boolean;
+    sentAt: bigint;
+    sentBy: string;
+    reminderType: string;
+    message: string;
+    targetRole: string;
 }
 export interface TransformationInput {
     context: Uint8Array;
@@ -138,6 +166,15 @@ export interface StripeConfiguration {
     allowedCountries: Array<string>;
     secretKey: string;
 }
+export interface ExamResult {
+    id: bigint;
+    studentId: bigint;
+    maxScore: number;
+    recordedAt: bigint;
+    score: number;
+    examId: bigint;
+    remarks: string;
+}
 export interface AttendanceRecord {
     status: string;
     studentId: bigint;
@@ -151,21 +188,11 @@ export interface Assignment {
     assignmentId: bigint;
     courseId: bigint;
 }
-export interface Announcement {
-    title: string;
-    content: string;
-    createdAt: string;
-    courseId: bigint;
-    announcementId: bigint;
-}
 export interface PaymentConfig {
+    razorpayKeyId: string;
+    razorpayKeySecret: string;
     stripeSecretKey: string;
     stripePublishableKey: string;
-}
-export interface BrandingSettings {
-    primaryColor: string;
-    accentColor: string;
-    logoUrl: string;
 }
 export interface Student {
     id: bigint;
@@ -174,6 +201,18 @@ export interface Student {
     name: string;
     email: string;
     grade: string;
+}
+export interface BrandingSettings {
+    primaryColor: string;
+    accentColor: string;
+    logoUrl: string;
+}
+export interface Announcement {
+    title: string;
+    content: string;
+    createdAt: string;
+    courseId: bigint;
+    announcementId: bigint;
 }
 export interface Fee {
     status: string;
@@ -217,6 +256,18 @@ export interface ShoppingItem {
     priceInCents: bigint;
     productDescription: string;
 }
+export interface BackupData {
+    grades: Array<Grade>;
+    students: Array<Student>;
+    fees: Array<Fee>;
+    borrowRecords: Array<BorrowRecord>;
+    teachers: Array<Teacher>;
+    exportedAt: bigint;
+    attendanceRecords: Array<AttendanceRecord>;
+    examResults: Array<ExamResult>;
+    books: Array<Book>;
+    parents: Array<Parent>;
+}
 export interface Notification {
     title: string;
     createdAt: string;
@@ -232,6 +283,14 @@ export interface Message {
     sentAt: bigint;
     toRole: string;
     fromRole: string;
+}
+export interface Parent {
+    id: bigint;
+    profileImageId?: string;
+    studentId: bigint;
+    name: string;
+    email: string;
+    phone: string;
 }
 export interface UserProfile {
     linkedId?: bigint;
@@ -265,13 +324,17 @@ export interface backendInterface {
     addAnnouncement(courseId: bigint, title: string, content: string, createdAt: string): Promise<bigint>;
     addAssignment(courseId: bigint, title: string, description: string, dueDate: string): Promise<bigint>;
     addBook(title: string, author: string, isbn: string, totalCopies: bigint): Promise<bigint>;
+    addCallRequest(studentId: bigint, teacherId: bigint, offer: string): Promise<bigint>;
     addCourse(title: string, description: string, teacherId: bigint): Promise<bigint>;
     addDisciplinaryRecord(studentId: bigint, incidentDate: bigint, incidentType: Variant_warning_counseling_expulsion_suspension, description: string, actionTaken: string, recordedBy: string): Promise<bigint>;
     addEvent(title: string, description: string, eventDate: bigint, eventType: Variant_exam_meeting_holiday_activity): Promise<bigint>;
     addExam(courseId: bigint, title: string, examDate: string, totalMarks: bigint, venue: string): Promise<bigint>;
+    addExamResult(examId: bigint, studentId: bigint, score: number, maxScore: number, remarks: string): Promise<bigint>;
     addFee(studentId: bigint, amount: number, feeType: string, status: string, dueDate: string): Promise<bigint>;
     addGrade(studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<bigint>;
     addNotification(targetRole: string, title: string, message: string, createdAt: string): Promise<bigint>;
+    addParent(name: string, email: string, phone: string, studentId: bigint): Promise<bigint>;
+    addReminder(title: string, message: string, reminderType: string, targetRole: string): Promise<bigint>;
     addStudent(name: string, email: string, grade: string, classSection: string): Promise<bigint>;
     addStudyMaterial(courseId: bigint, title: string, description: string, resourceUrl: string, resourceType: Variant_pdf_video_link_document, uploadedBy: bigint): Promise<bigint>;
     addTeacher(name: string, email: string, subject: string): Promise<bigint>;
@@ -279,25 +342,32 @@ export interface backendInterface {
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     borrowBook(studentId: bigint, bookId: bigint, borrowDate: string, returnDate: string): Promise<bigint | null>;
     createCheckoutSession(items: Array<ShoppingItem>, successUrl: string, cancelUrl: string): Promise<string>;
+    createCredential(username: string, hashedPassword: string, role: string, principalId: string): Promise<boolean>;
     deleteBook(id: bigint): Promise<boolean>;
     deleteCourse(id: bigint): Promise<boolean>;
+    deleteCredential(username: string): Promise<boolean>;
     deleteDisciplinaryRecord(id: bigint): Promise<boolean>;
     deleteEvent(id: bigint): Promise<boolean>;
     deleteExam(examId: bigint): Promise<boolean>;
     deleteFee(feeId: bigint): Promise<boolean>;
     deleteGrade(gradeId: bigint): Promise<boolean>;
     deleteMessage(id: bigint): Promise<boolean>;
+    deleteParent(id: bigint): Promise<boolean>;
     deleteStudent(id: bigint): Promise<boolean>;
     deleteStudyMaterial(id: bigint): Promise<boolean>;
     deleteTeacher(id: bigint): Promise<boolean>;
     deleteTimetableEntry(entryId: bigint): Promise<boolean>;
+    editAttendanceRecord(attendanceId: bigint, newStatus: string, teacherId: bigint, date: string): Promise<boolean>;
     enrollStudentInCourse(studentId: bigint, courseId: bigint): Promise<boolean>;
+    getAdminProfile(): Promise<AdminProfile | null>;
     getAnnouncements(): Promise<Array<Announcement>>;
     getAssignmentSubmissions(assignmentId: bigint): Promise<Array<AssignmentSubmission>>;
     getAssignments(): Promise<Array<Assignment>>;
     getAttendance(): Promise<Array<AttendanceRecord>>;
+    getBackupData(): Promise<BackupData>;
     getBooks(): Promise<Array<Book>>;
     getBorrowRecords(): Promise<Array<BorrowRecord>>;
+    getCallRequests(): Promise<Array<WebRTCCallRequest>>;
     getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
     getCourseAssignments(courseId: bigint): Promise<Array<Assignment>>;
@@ -307,6 +377,10 @@ export interface backendInterface {
     getCourseStudyMaterials(courseId: bigint): Promise<Array<StudyMaterial>>;
     getCourseTimetable(courseId: bigint): Promise<Array<TimetableEntry>>;
     getCourses(): Promise<Array<Course>>;
+    getCredential(username: string, hashedPassword: string): Promise<{
+        role: string;
+        principalId: string;
+    } | null>;
     getDashboardStats(): Promise<{
         totalStudents: bigint;
         totalTeachers: bigint;
@@ -316,6 +390,7 @@ export interface backendInterface {
     }>;
     getDisciplinaryRecords(): Promise<Array<DisciplinaryRecord>>;
     getEvents(): Promise<Array<SchoolEvent>>;
+    getExamResults(): Promise<Array<ExamResult>>;
     getExams(): Promise<Array<Exam>>;
     getFees(): Promise<Array<Fee>>;
     getGrades(): Promise<Array<Grade>>;
@@ -323,6 +398,9 @@ export interface backendInterface {
     getMessagesByRole(role: string): Promise<Array<Message>>;
     getNotifications(): Promise<Array<Notification>>;
     getNotificationsByRole(role: string): Promise<Array<Notification>>;
+    getParentById(id: bigint): Promise<Parent | null>;
+    getParents(): Promise<Array<Parent>>;
+    getReminders(): Promise<Array<Reminder>>;
     getSchoolSettings(): Promise<PublicSchoolSettings | null>;
     getStripeSessionStatus(sessionId: string): Promise<StripeSessionStatus>;
     getStudent(id: bigint): Promise<Student | null>;
@@ -330,6 +408,7 @@ export interface backendInterface {
     getStudentBorrows(studentId: bigint): Promise<Array<BorrowRecord>>;
     getStudentCourses(studentId: bigint): Promise<Array<Course>>;
     getStudentDisciplinaryRecords(studentId: bigint): Promise<Array<DisciplinaryRecord>>;
+    getStudentExamResults(studentId: bigint): Promise<Array<ExamResult>>;
     getStudentFees(studentId: bigint): Promise<Array<Fee>>;
     getStudentGrades(studentId: bigint): Promise<Array<Grade>>;
     getStudentSubmissions(studentId: bigint): Promise<Array<AssignmentSubmission>>;
@@ -337,15 +416,24 @@ export interface backendInterface {
     getStudyMaterials(): Promise<Array<StudyMaterial>>;
     getSubmissions(): Promise<Array<AssignmentSubmission>>;
     getTeacher(id: bigint): Promise<Teacher | null>;
+    getTeacherAttendanceEditCount(teacherId: bigint, date: string): Promise<bigint>;
     getTeachers(): Promise<Array<Teacher>>;
     getTimetable(): Promise<Array<TimetableEntry>>;
+    getUnreadReminderCount(): Promise<bigint>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
     isStripeConfigured(): Promise<boolean>;
+    listCredentials(): Promise<Array<{
+        username: string;
+        role: string;
+    }>>;
+    markAllRemindersRead(): Promise<void>;
     markAttendance(studentId: bigint, classDate: string, status: string): Promise<bigint>;
     markFeePaid(feeId: bigint, paidDate: string): Promise<boolean>;
     markMessageRead(id: bigint): Promise<boolean>;
+    markReminderRead(id: bigint): Promise<boolean>;
     returnBook(borrowId: bigint): Promise<boolean>;
+    saveAdminProfile(name: string, email: string, role: string): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
     savePaymentConfig(config: PaymentConfig): Promise<void>;
     saveSchoolBranding(branding: BrandingSettings): Promise<void>;
@@ -354,7 +442,14 @@ export interface backendInterface {
     setStripeConfiguration(config: StripeConfiguration): Promise<void>;
     submitAssignment(assignmentId: bigint, studentId: bigint, content: string, fileId: string | null, fileType: string): Promise<bigint>;
     transform(input: TransformationInput): Promise<TransformationOutput>;
+    updateAdminProfileImage(imageId: string): Promise<void>;
+    updateCallRequest(id: bigint, answer: string, status: string): Promise<boolean>;
+    updateCredentialPassword(username: string, newHashedPassword: string): Promise<boolean>;
     updateGrade(gradeId: bigint, studentId: bigint, courseId: bigint, score: number, letterGrade: string, remarks: string, gradedAt: string): Promise<boolean>;
+    updateParent(id: bigint, name: string, email: string, phone: string, studentId: bigint): Promise<boolean>;
+    updateParentProfileImage(id: bigint, imageId: string): Promise<boolean>;
     updateStudent(id: bigint, name: string, email: string, grade: string, classSection: string): Promise<boolean>;
+    updateStudentProfileImage(id: bigint, imageId: string): Promise<boolean>;
     updateTeacher(id: bigint, name: string, email: string, subject: string): Promise<boolean>;
+    updateTeacherProfileImage(id: bigint, imageId: string): Promise<boolean>;
 }

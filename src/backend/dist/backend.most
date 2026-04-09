@@ -1,0 +1,368 @@
+// Version: 3.0.0
+type AdminProfile__677342115 =
+  {email : Text; name : Text; profileImageId : ?Text; role : Text};
+type Announcement__674333181 =
+  {
+    announcementId : Nat;
+    content : Text;
+    courseId : Nat;
+    createdAt : Text;
+    title : Text
+  };
+type AssignmentSubmission__16365222 =
+  {
+    assignmentId : Nat;
+    content : Text;
+    fileId : ?Text;
+    fileType : Text;
+    studentId : Nat;
+    submissionId : Nat;
+    submittedAt : Int
+  };
+type Assignment__702522088 =
+  {
+    assignmentId : Nat;
+    courseId : Nat;
+    description : Text;
+    dueDate : Text;
+    title : Text
+  };
+type AttendanceEditLog__779305925 =
+  {count : Nat; date : Text; teacherId : Nat};
+type AttendanceRecord__852829031 =
+  {attendanceId : Nat; classDate : Text; status : Text; studentId : Nat};
+type Book__232940326 =
+  {
+    author : Text;
+    availableCopies : Nat;
+    id : Nat;
+    isbn : Text;
+    title : Text;
+    totalCopies : Nat
+  };
+type BorrowRecord__443573749 =
+  {
+    bookId : Nat;
+    borrowDate : Text;
+    borrowId : Nat;
+    returnDate : Text;
+    returned : Bool;
+    studentId : Nat
+  };
+type Course__388460598 =
+  {courseId : Nat; description : Text; teacherId : Nat; title : Text};
+type Credential__739405662 =
+  {hashedPassword : Text; principalId : Text; role : Text; username : Text};
+type Data__791452850<K, V> =
+  {var count : Nat__490723111; kvs : [var ?(K, V)]};
+type DisciplinaryRecord__483516470 =
+  {
+    actionTaken : Text;
+    description : Text;
+    id : Nat;
+    incidentDate : Int;
+    incidentType : {#counseling; #expulsion; #suspension; #warning};
+    recordedAt : Int;
+    recordedBy : Text;
+    studentId : Nat
+  };
+type ExamResult__14229232 =
+  {
+    examId : Nat;
+    id : Nat;
+    maxScore : Float;
+    recordedAt : Int;
+    remarks : Text;
+    score : Float;
+    studentId : Nat
+  };
+type Exam__515704767 =
+  {
+    courseId : Nat;
+    examDate : Text;
+    examId : Nat;
+    examPaperFileId : ?Text;
+    examPaperType : Text;
+    title : Text;
+    totalMarks : Nat;
+    venue : Text
+  };
+type Fee__683347873 =
+  {
+    amount : Float;
+    dueDate : Text;
+    feeId : Nat;
+    feeType : Text;
+    paidDate : ?Text;
+    status : Text;
+    studentId : Nat
+  };
+type Grade__103003982 =
+  {
+    courseId : Nat;
+    gradeId : Nat;
+    gradedAt : Text;
+    letterGrade : Text;
+    remarks : Text;
+    score : Float;
+    studentId : Nat
+  };
+type Internal__8484328<K, V> =
+  {children : [var ?Node__46230540<K, V>]; data : Data__791452850<K, V>};
+type Leaf__809889148<K, V> = {data : Data__791452850<K, V>};
+type Map__158565046<K, V> = Map__297112838<K, V>;
+type Map__297112838<K, V> =
+  {var root : Node__46230540<K, V>; var size : Nat__490723111};
+type Map__605269027<K, V> = Map__158565046<K, V>;
+type Message__19119041 =
+  {
+    body : Text;
+    fromRole : Text;
+    id : Nat;
+    isRead : Bool;
+    sentAt : Int;
+    subject : Text;
+    toRole : Text
+  };
+type Nat__490723111 = Nat__920180692;
+type Nat__920180692 = Nat;
+type Node__46230540<K, V> =
+  {#internal : Internal__8484328<K, V>; #leaf : Leaf__809889148<K, V>};
+type Notification__879889657 =
+  {
+    createdAt : Text;
+    message : Text;
+    notificationId : Nat;
+    targetRole : Text;
+    title : Text
+  };
+type OldSchoolSettings__388589767 =
+  {
+    academicYear : Text;
+    accentColor : Text;
+    address : Text;
+    currentTerm : Text;
+    logoUrl : Text;
+    phone : Text;
+    primaryColor : Text;
+    principalName : Text;
+    schoolName : Text;
+    stripePublishableKey : Text;
+    stripeSecretKey : Text;
+    termEndDate : Int;
+    termStartDate : Int
+  };
+type Parent__941344629 =
+  {
+    email : Text;
+    id : Nat;
+    name : Text;
+    phone : Text;
+    profileImageId : ?Text;
+    studentId : Nat
+  };
+type Reminder__187289248 =
+  {
+    id : Nat;
+    isRead : Bool;
+    message : Text;
+    reminderType : Text;
+    sentAt : Int;
+    sentBy : Text;
+    targetRole : Text;
+    title : Text
+  };
+type SchoolEvent__35973201 =
+  {
+    createdAt : Int;
+    description : Text;
+    eventDate : Int;
+    eventType : {#activity; #exam; #holiday; #meeting};
+    id : Nat;
+    title : Text
+  };
+type SchoolSettings__601503473 =
+  {
+    academicYear : Text;
+    accentColor : Text;
+    address : Text;
+    currentTerm : Text;
+    logoUrl : Text;
+    phone : Text;
+    primaryColor : Text;
+    principalName : Text;
+    razorpayKeyId : Text;
+    razorpayKeySecret : Text;
+    schoolName : Text;
+    stripePublishableKey : Text;
+    stripeSecretKey : Text;
+    termEndDate : Int;
+    termStartDate : Int
+  };
+type StripeConfiguration__96897619 =
+  {allowedCountries : [Text]; secretKey : Text};
+type Student__975845730 =
+  {
+    classSection : Text;
+    email : Text;
+    grade : Text;
+    id : Nat;
+    name : Text;
+    profileImageId : ?Text
+  };
+type StudyMaterial__506302630 =
+  {
+    courseId : Nat;
+    description : Text;
+    id : Nat;
+    resourceType : {#document; #link; #pdf; #video};
+    resourceUrl : Text;
+    title : Text;
+    uploadedAt : Int;
+    uploadedBy : Nat
+  };
+type Teacher__842879450 =
+  {
+    email : Text;
+    id : Nat;
+    name : Text;
+    profileImageId : ?Text;
+    subject : Text
+  };
+type TimetableEntry__218284674 =
+  {
+    courseId : Nat;
+    dayOfWeek : Text;
+    endTime : Text;
+    entryId : Nat;
+    room : Text;
+    startTime : Text;
+    teacherId : Nat
+  };
+type UserProfile__491224006 = {linkedId : ?Nat; name : Text; role : Text};
+type UserRole__1054455867 = {#admin; #guest; #user};
+type WebRTCCallRequest__465006474 =
+  {
+    answer : Text;
+    createdAt : Int;
+    id : Nat;
+    offer : Text;
+    status : Text;
+    studentId : Nat;
+    teacherId : Nat
+  };
+actor ({
+  stable accessControlState :
+    {
+      var adminAssigned : Bool;
+      userRoles : Map__605269027<Principal, UserRole__1054455867>
+    };
+  stable var adminProfile : ?AdminProfile__677342115;
+  stable var announcements : [Announcement__674333181];
+  stable var assignments : [Assignment__702522088];
+  stable var attendanceEditLogs : [AttendanceEditLog__779305925];
+  stable var attendanceRecords : [AttendanceRecord__852829031];
+  stable var books : [Book__232940326];
+  stable var borrowRecords : [BorrowRecord__443573749];
+  stable var callRequests : [WebRTCCallRequest__465006474];
+  stable var courses : [Course__388460598];
+  stable var credentials : [Credential__739405662];
+  stable var disciplinaryRecords : [DisciplinaryRecord__483516470];
+  stable var enrollments : [(Nat, Nat)];
+  stable var examResults : [ExamResult__14229232];
+  stable var exams : [Exam__515704767];
+  stable var fees : [Fee__683347873];
+  stable var grades : [Grade__103003982];
+  stable var messages : [Message__19119041];
+  stable var nextAnnouncementId : Nat;
+  stable var nextAssignmentId : Nat;
+  stable var nextAttendanceId : Nat;
+  stable var nextBookId : Nat;
+  stable var nextBorrowId : Nat;
+  stable var nextCallRequestId : Nat;
+  stable var nextCourseId : Nat;
+  stable var nextDisciplinaryId : Nat;
+  stable var nextEventId : Nat;
+  stable var nextExamId : Nat;
+  stable var nextExamResultId : Nat;
+  stable var nextFeeId : Nat;
+  stable var nextGradeId : Nat;
+  stable var nextMaterialId : Nat;
+  stable var nextMessageId : Nat;
+  stable var nextNotificationId : Nat;
+  stable var nextParentId : Nat;
+  stable var nextReminderId : Nat;
+  stable var nextStudentId : Nat;
+  stable var nextSubmissionId : Nat;
+  stable var nextTeacherId : Nat;
+  stable var nextTimetableId : Nat;
+  stable var notifications : [Notification__879889657];
+  stable var parents : [Parent__941344629];
+  stable var reminders : [Reminder__187289248];
+  stable var schoolEvents : [SchoolEvent__35973201];
+  in var schoolSettings : ?OldSchoolSettings__388589767;
+  stable var stripeConfig : ?StripeConfiguration__96897619;
+  stable var students : [Student__975845730];
+  stable var studyMaterials : [StudyMaterial__506302630];
+  stable var submissions : [AssignmentSubmission__16365222];
+  stable var teachers : [Teacher__842879450];
+  stable var timetable : [TimetableEntry__218284674];
+  stable var userProfiles : [(Principal, UserProfile__491224006)]
+}, {
+  stable accessControlState :
+    {
+      var adminAssigned : Bool;
+      userRoles : Map__605269027<Principal, UserRole__1054455867>
+    };
+  stable var adminProfile : ?AdminProfile__677342115;
+  stable var announcements : [Announcement__674333181];
+  stable var assignments : [Assignment__702522088];
+  stable var attendanceEditLogs : [AttendanceEditLog__779305925];
+  stable var attendanceRecords : [AttendanceRecord__852829031];
+  stable var books : [Book__232940326];
+  stable var borrowRecords : [BorrowRecord__443573749];
+  stable var callRequests : [WebRTCCallRequest__465006474];
+  stable var courses : [Course__388460598];
+  stable var credentials : [Credential__739405662];
+  stable var disciplinaryRecords : [DisciplinaryRecord__483516470];
+  stable var enrollments : [(Nat, Nat)];
+  stable var examResults : [ExamResult__14229232];
+  stable var exams : [Exam__515704767];
+  stable var fees : [Fee__683347873];
+  stable var grades : [Grade__103003982];
+  stable var messages : [Message__19119041];
+  stable var nextAnnouncementId : Nat;
+  stable var nextAssignmentId : Nat;
+  stable var nextAttendanceId : Nat;
+  stable var nextBookId : Nat;
+  stable var nextBorrowId : Nat;
+  stable var nextCallRequestId : Nat;
+  stable var nextCourseId : Nat;
+  stable var nextDisciplinaryId : Nat;
+  stable var nextEventId : Nat;
+  stable var nextExamId : Nat;
+  stable var nextExamResultId : Nat;
+  stable var nextFeeId : Nat;
+  stable var nextGradeId : Nat;
+  stable var nextMaterialId : Nat;
+  stable var nextMessageId : Nat;
+  stable var nextNotificationId : Nat;
+  stable var nextParentId : Nat;
+  stable var nextReminderId : Nat;
+  stable var nextStudentId : Nat;
+  stable var nextSubmissionId : Nat;
+  stable var nextTeacherId : Nat;
+  stable var nextTimetableId : Nat;
+  stable var notifications : [Notification__879889657];
+  stable var parents : [Parent__941344629];
+  stable var reminders : [Reminder__187289248];
+  stable var schoolEvents : [SchoolEvent__35973201];
+  stable var schoolSettings : ?SchoolSettings__601503473;
+  stable var stripeConfig : ?StripeConfiguration__96897619;
+  stable var students : [Student__975845730];
+  stable var studyMaterials : [StudyMaterial__506302630];
+  stable var submissions : [AssignmentSubmission__16365222];
+  stable var teachers : [Teacher__842879450];
+  stable var timetable : [TimetableEntry__218284674];
+  stable var userProfiles : [(Principal, UserProfile__491224006)]
+}) ;

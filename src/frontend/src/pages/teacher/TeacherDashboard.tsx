@@ -29,10 +29,12 @@ import {
   useAssignments,
   useCourses,
   useExams,
+  useGetCallRequests,
   useMarkAttendance,
   useStudents,
   useTeachers,
   useTimetable,
+  useUpdateCallRequest,
 } from "../../hooks/useQueries";
 
 const DAYS = [
@@ -53,23 +55,6 @@ const dayColors: Record<string, string> = {
   Saturday: "bg-slate-100 text-slate-700",
 };
 
-const DEMO_CALL_REQUESTS = [
-  {
-    id: "1",
-    studentName: "Alice Johnson",
-    grade: "10-A",
-    requestedAt: "10:32 AM",
-    status: "pending",
-  },
-  {
-    id: "2",
-    studentName: "Bob Smith",
-    grade: "11-B",
-    requestedAt: "10:45 AM",
-    status: "pending",
-  },
-];
-
 interface Props {
   defaultTab?: string;
 }
@@ -82,14 +67,14 @@ export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
   const { data: timetable, isLoading: timetableLoading } = useTimetable();
   const { data: teachers } = useTeachers();
   const markMut = useMarkAttendance();
+  const { data: callRequests = [] } = useGetCallRequests();
+  const updateCallMut = useUpdateCallRequest();
 
   const [attendForm, setAttendForm] = useState({
     studentId: "",
     classDate: new Date().toISOString().split("T")[0],
     status: "Present",
   });
-
-  const [callRequests, setCallRequests] = useState(DEMO_CALL_REQUESTS);
   // Attendance edit limit tracking (2 per day, stored locally)
   const [editCountToday, setEditCountToday] = useState(() => {
     const today = new Date().toISOString().split("T")[0];
@@ -133,14 +118,12 @@ export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
     setAttendForm((p) => ({ ...p, studentId: "" }));
   };
 
-  const handleCallAction = (id: string, action: "accept" | "decline") => {
-    setCallRequests((prev) =>
-      prev.map((r) =>
-        r.id === id
-          ? { ...r, status: action === "accept" ? "accepted" : "declined" }
-          : r,
-      ),
-    );
+  const handleCallAction = async (id: bigint, action: "accept" | "decline") => {
+    await updateCallMut.mutateAsync({
+      id,
+      status: action === "accept" ? "accepted" : "declined",
+      answer: "",
+    });
     if (action === "accept") {
       toast.success("Call request accepted. Video call starting...");
     } else {
@@ -595,70 +578,86 @@ export default function TeacherDashboard({ defaultTab = "overview" }: Props) {
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {callRequests.map((req, i) => (
-                    <div
-                      key={req.id}
-                      className="flex items-center justify-between p-4 rounded-lg border border-border"
-                      data-ocid={`teacher_dashboard.call_request.item.${i + 1}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                          <span className="text-sm font-bold text-blue-600">
-                            {req.studentName
-                              .split(" ")
-                              .map((n) => n[0])
-                              .join("")}
-                          </span>
+                  {callRequests.map((req, i) => {
+                    const student = students?.find(
+                      (s) => s.id === req.studentId,
+                    );
+                    const studentName =
+                      student?.name ?? `Student #${String(req.studentId)}`;
+                    const requestedAt = new Date(
+                      Number(req.createdAt) / 1_000_000,
+                    ).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    });
+                    return (
+                      <div
+                        key={String(req.id)}
+                        className="flex items-center justify-between p-4 rounded-lg border border-border"
+                        data-ocid={`teacher_dashboard.call_request.item.${i + 1}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                            <span className="text-sm font-bold text-blue-600">
+                              {studentName
+                                .split(" ")
+                                .map((n) => n[0])
+                                .join("")}
+                            </span>
+                          </div>
+                          <div>
+                            <p className="font-semibold text-sm">
+                              {studentName}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Grade {student?.grade ?? "–"} · Requested at{" "}
+                              {requestedAt}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="font-semibold text-sm">
-                            {req.studentName}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Grade {req.grade} · Requested at {req.requestedAt}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {req.status === "pending" ? (
-                          <>
-                            <Button
-                              size="sm"
-                              className="bg-emerald-600 hover:bg-emerald-700 h-8"
-                              onClick={() => handleCallAction(req.id, "accept")}
-                              data-ocid={`teacher_dashboard.call_accept.button.${i + 1}`}
-                            >
-                              <Check size={13} className="mr-1" /> Accept
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-8"
-                              onClick={() =>
-                                handleCallAction(req.id, "decline")
+                        <div className="flex items-center gap-2">
+                          {req.status === "pending" ? (
+                            <>
+                              <Button
+                                size="sm"
+                                className="bg-emerald-600 hover:bg-emerald-700 h-8"
+                                onClick={() =>
+                                  handleCallAction(req.id, "accept")
+                                }
+                                data-ocid={`teacher_dashboard.call_accept.button.${i + 1}`}
+                              >
+                                <Check size={13} className="mr-1" /> Accept
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8"
+                                onClick={() =>
+                                  handleCallAction(req.id, "decline")
+                                }
+                                data-ocid={`teacher_dashboard.call_decline.button.${i + 1}`}
+                              >
+                                <X size={13} className="mr-1" /> Decline
+                              </Button>
+                            </>
+                          ) : (
+                            <Badge
+                              variant="secondary"
+                              className={
+                                req.status === "accepted"
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : "bg-muted text-muted-foreground"
                               }
-                              data-ocid={`teacher_dashboard.call_decline.button.${i + 1}`}
                             >
-                              <X size={13} className="mr-1" /> Decline
-                            </Button>
-                          </>
-                        ) : (
-                          <Badge
-                            variant="secondary"
-                            className={
-                              req.status === "accepted"
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-slate-100 text-slate-600"
-                            }
-                          >
-                            {req.status === "accepted"
-                              ? "Accepted"
-                              : "Declined"}
-                          </Badge>
-                        )}
+                              {req.status === "accepted"
+                                ? "Accepted"
+                                : "Declined"}
+                            </Badge>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>

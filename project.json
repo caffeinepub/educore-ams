@@ -1,0 +1,34 @@
+{
+  "overview": "EduCore AMS is a comprehensive Academic Management System for schools and colleges, featuring multi-role dashboards, complete student/teacher/parent management, Library, LMS, Attendance, Grades, Exams, Fees with Razorpay/Stripe, Timetable, Messaging, Analytics, ID Cards, and full backend-driven authentication.",
+  "features": [
+    "Multi-role dashboards (Admin, Teacher, Student, Parent)",
+    "Complete student, teacher, and parent management with search and filters",
+    "Library management with borrow/return tracking",
+    "Attendance tracking with daily history",
+    "LMS with assignments, courses, and study materials",
+    "Grades, exams, and print-ready report cards",
+    "Fee management with Razorpay and Stripe integration",
+    "Timetable and school event calendar",
+    "Internal messaging and notifications",
+    "Customizable branding and ID cards with QR codes",
+    "Backup and export (PDF, Excel, CSV, JSON)",
+    "Internet Identity login with backend-driven authentication",
+    "WebRTC video calls (student-to-teacher)",
+    "Profile photos stored in backend, shown everywhere",
+    "Advanced analytics and performance tracking"
+  ],
+  "category": "education",
+  "tags": [
+    "school",
+    "education",
+    "management",
+    "academic",
+    "attendance",
+    "library",
+    "grades",
+    "fees",
+    "lms",
+    "analytics"
+  ],
+  "last_updated": "2026-04-09T09:52:09.590Z"
+}

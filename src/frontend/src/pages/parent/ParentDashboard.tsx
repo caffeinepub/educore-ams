@@ -273,7 +273,7 @@ export default function ParentDashboard() {
                             data-ocid={`parent.fees.item.${i + 1}`}
                           >
                             <TableCell>{f.feeType}</TableCell>
-                            <TableCell>${f.amount.toLocaleString()}</TableCell>
+                            <TableCell>₹{f.amount.toLocaleString()}</TableCell>
                             <TableCell>
                               <Badge
                                 variant="secondary"

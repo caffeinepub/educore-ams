@@ -54,7 +54,6 @@ export default function Exams() {
   });
   const [deleteId, setDeleteId] = useState<bigint | null>(null);
   const [paperFile, setPaperFile] = useState<File | null>(null);
-  // local map of examId -> object URL for uploaded papers
   const [examPapers, setExamPapers] = useState<Map<string, string>>(new Map());
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -70,7 +69,6 @@ export default function Exams() {
       totalMarks: BigInt(form.totalMarks || "100"),
       venue: form.venue,
     });
-    // If a paper was selected, store it locally
     if (paperFile && examId !== undefined) {
       const url = URL.createObjectURL(paperFile);
       setExamPapers((prev) => new Map(prev).set(String(examId), url));
@@ -177,10 +175,7 @@ export default function Exams() {
                 data-ocid="exams.paper.upload_button"
               />
               {paperFile && (
-                <Badge
-                  variant="secondary"
-                  className="flex-shrink-0 bg-blue-100 text-blue-700"
-                >
+                <Badge variant="secondary" className="flex-shrink-0">
                   <FileUp size={12} className="mr-1" />
                   {paperFile.name}
                 </Badge>
@@ -243,7 +238,8 @@ export default function Exams() {
                     const isPast = e.examDate < today;
                     const paperUrl =
                       examPapers.get(String(e.examId)) ??
-                      (e.examPaperFileId || null);
+                      e.examPaperFileId ??
+                      null;
                     return (
                       <TableRow
                         key={String(e.examId)}
@@ -261,8 +257,8 @@ export default function Exams() {
                             variant="secondary"
                             className={
                               isPast
-                                ? "bg-slate-100 text-slate-600"
-                                : "bg-blue-100 text-blue-700"
+                                ? "bg-muted text-muted-foreground"
+                                : "bg-primary/10 text-primary"
                             }
                           >
                             {isPast ? "Completed" : "Upcoming"}
@@ -274,7 +270,7 @@ export default function Exams() {
                               href={paperUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center gap-1 text-blue-600 hover:underline text-xs"
+                              className="flex items-center gap-1 text-primary hover:underline text-xs"
                             >
                               <ExternalLink size={12} /> View Paper
                             </a>

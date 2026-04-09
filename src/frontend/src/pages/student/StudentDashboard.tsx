@@ -26,57 +26,27 @@ import {
   QrCode,
   Star,
   Trophy,
+  Video,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import IDCard from "../../components/IDCard";
 import {
+  useAddCallRequest,
   useAssignments,
   useAttendance,
   useBorrowRecords,
   useCourses,
   useExams,
   useFees,
+  useGetCallerUserProfile,
   useGrades,
   useStudents,
   useSubmissions,
   useSubmitAssignment,
+  useTeachers,
   useTimetable,
 } from "../../hooks/useQueries";
-
-// Demo: use first student (ID 1) as the logged-in student
-const DEMO_STUDENT_ID = BigInt(1);
-
-const DAYS = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
-const dayColors: Record<string, string> = {
-  Monday: "bg-blue-100 text-blue-700",
-  Tuesday: "bg-violet-100 text-violet-700",
-  Wednesday: "bg-emerald-100 text-emerald-700",
-  Thursday: "bg-amber-100 text-amber-700",
-  Friday: "bg-rose-100 text-rose-700",
-  Saturday: "bg-slate-100 text-slate-700",
-};
-
-function letterColor(g: string) {
-  if (g.startsWith("A")) return "bg-emerald-100 text-emerald-700";
-  if (g.startsWith("B")) return "bg-blue-100 text-blue-700";
-  if (g.startsWith("C")) return "bg-amber-100 text-amber-700";
-  return "bg-red-100 text-red-700";
-}
-
-const statusBadge: Record<string, string> = {
-  paid: "bg-emerald-100 text-emerald-700",
-  pending: "bg-amber-100 text-amber-700",
-  overdue: "bg-red-100 text-red-700",
-};
 
 // Demo exam results (since no backend ExamResult type)
 const DEMO_EXAM_RESULTS = [
@@ -103,8 +73,40 @@ const DEMO_EXAM_RESULTS = [
   },
 ];
 
+const DAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+const dayColors: Record<string, string> = {
+  Monday: "bg-blue-100 text-blue-700",
+  Tuesday: "bg-violet-100 text-violet-700",
+  Wednesday: "bg-emerald-100 text-emerald-700",
+  Thursday: "bg-amber-100 text-amber-700",
+  Friday: "bg-rose-100 text-rose-700",
+  Saturday: "bg-muted text-muted-foreground",
+};
+
+function letterColor(g: string) {
+  if (g.startsWith("A")) return "bg-emerald-100 text-emerald-700";
+  if (g.startsWith("B")) return "bg-blue-100 text-blue-700";
+  if (g.startsWith("C")) return "bg-amber-100 text-amber-700";
+  return "bg-red-100 text-red-700";
+}
+
+const statusBadge: Record<string, string> = {
+  paid: "bg-emerald-100 text-emerald-700",
+  pending: "bg-amber-100 text-amber-700",
+  overdue: "bg-red-100 text-red-700",
+};
+
 interface SubmitDialogProps {
   assignmentId: bigint;
+  studentId: bigint;
   title: string;
   courseTitle: string;
   dueDate: string;
@@ -113,6 +115,7 @@ interface SubmitDialogProps {
 
 function SubmitAssignmentDialog({
   assignmentId,
+  studentId,
   title,
   courseTitle,
   dueDate,
@@ -128,13 +131,12 @@ function SubmitAssignmentDialog({
   const handleSubmit = async () => {
     setUploading(true);
     try {
-      // File stored locally in demo mode; in production use blob storage
       if (file) {
-        URL.createObjectURL(file); // Would be uploaded to blob storage in production
+        URL.createObjectURL(file);
       }
       await submitMut.mutateAsync({
         assignmentId,
-        studentId: DEMO_STUDENT_ID,
+        studentId,
         submittedAt: today,
         note,
       });
@@ -243,18 +245,23 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
   const { data: assignments } = useAssignments();
   const { data: submissions } = useSubmissions();
   const { data: timetable, isLoading: timetableLoading } = useTimetable();
+  const { data: teachers } = useTeachers();
+  const { data: callerProfile } = useGetCallerUserProfile();
+  const addCallMut = useAddCallRequest();
 
   const [openSubmitId, setOpenSubmitId] = useState<bigint | null>(null);
   const [callRequested, setCallRequested] = useState(false);
+  const [callTeacherId, setCallTeacherId] = useState<string>("");
 
-  const myStudent = students?.find((s) => s.id === DEMO_STUDENT_ID);
-  const myGrades = grades?.filter((g) => g.studentId === DEMO_STUDENT_ID) ?? [];
-  const myFees = fees?.filter((f) => f.studentId === DEMO_STUDENT_ID) ?? [];
+  // Resolve current student from backend profile (linkedId) or first student
+  const myStudentId: bigint = callerProfile?.linkedId?.[0] ?? BigInt(1);
+  const myStudent = students?.find((s) => s.id === myStudentId);
+  const myGrades = grades?.filter((g) => g.studentId === myStudentId) ?? [];
+  const myFees = fees?.filter((f) => f.studentId === myStudentId) ?? [];
   const myBorrows =
-    borrows?.filter((b) => !b.returned && b.studentId === DEMO_STUDENT_ID) ??
-    [];
+    borrows?.filter((b) => !b.returned && b.studentId === myStudentId) ?? [];
   const myAttendance =
-    attendance?.filter((a) => a.studentId === DEMO_STUDENT_ID) ?? [];
+    attendance?.filter((a) => a.studentId === myStudentId) ?? [];
   const today = new Date().toISOString().split("T")[0];
   const upcomingExams = exams?.filter((e) => e.examDate >= today) ?? [];
 
@@ -292,7 +299,7 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
 
   const isSubmitted = (assignmentId: bigint) =>
     submissions?.some(
-      (s) => s.assignmentId === assignmentId && s.studentId === DEMO_STUDENT_ID,
+      (s) => s.assignmentId === assignmentId && s.studentId === myStudentId,
     ) ?? false;
 
   return (
@@ -976,6 +983,7 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
                                 </DialogHeader>
                                 <SubmitAssignmentDialog
                                   assignmentId={a.assignmentId}
+                                  studentId={myStudentId}
                                   title={a.title}
                                   courseTitle={course?.title ?? ""}
                                   dueDate={a.dueDate}
@@ -1001,13 +1009,13 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
               printId="student-id-card"
               data={{
                 type: "student",
-                id: String(DEMO_STUDENT_ID),
+                id: String(myStudentId),
                 name: myStudent?.name ?? "Student Name",
                 subInfo: myStudent
                   ? `Grade ${myStudent.grade} · Class ${myStudent.classSection}`
                   : "--",
                 email: myStudent?.email,
-                rollNo: `S-${String(DEMO_STUDENT_ID).padStart(4, "0")}`,
+                rollNo: `S-${String(myStudentId).padStart(4, "0")}`,
               }}
             />
             <Card className="w-full max-w-sm rounded-xl border border-border shadow-xs">
@@ -1033,34 +1041,63 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
           <Card className="rounded-xl border border-border shadow-xs">
             <CardHeader>
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Phone size={16} /> Communication with Teacher
+                <Video size={16} /> Request Video Call with Teacher
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {!callRequested ? (
-                <div className="text-center py-8 space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mx-auto">
-                    <Phone size={28} className="text-blue-600" />
-                  </div>
+                <div className="space-y-4">
                   <div>
-                    <p className="font-semibold">Request a Video Call</p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Send a call request to your teacher for a live session
-                    </p>
+                    <Label className="text-sm mb-1.5 block">
+                      Select Teacher
+                    </Label>
+                    <select
+                      value={callTeacherId}
+                      onChange={(e) => setCallTeacherId(e.target.value)}
+                      className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+                      data-ocid="student_dashboard.teacher_select"
+                    >
+                      <option value="">-- Choose a teacher --</option>
+                      {(teachers ?? []).map((t) => (
+                        <option key={String(t.id)} value={String(t.id)}>
+                          {t.name} — {t.subject}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  <Button
-                    onClick={() => {
-                      setCallRequested(true);
-                      toast.success(
-                        "Call request sent! Teacher will be notified.",
-                      );
-                    }}
-                    className="bg-blue-600 hover:bg-blue-700"
-                    data-ocid="student_dashboard.request_call.button"
-                  >
-                    <Phone size={14} className="mr-2" /> Request Call with
-                    Teacher
-                  </Button>
+                  <div className="text-center py-6 space-y-4">
+                    <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mx-auto">
+                      <Phone size={28} className="text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="font-semibold">Request a Video Call</p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Send a call request to your teacher for a live session
+                      </p>
+                    </div>
+                    <Button
+                      disabled={!callTeacherId || addCallMut.isPending}
+                      onClick={async () => {
+                        if (!callTeacherId) return;
+                        await addCallMut.mutateAsync({
+                          studentId: myStudentId,
+                          teacherId: BigInt(callTeacherId),
+                          offer: "",
+                        });
+                        setCallRequested(true);
+                        toast.success(
+                          "Call request sent! Teacher will be notified.",
+                        );
+                      }}
+                      className="bg-blue-600 hover:bg-blue-700"
+                      data-ocid="student_dashboard.request_call.button"
+                    >
+                      <Phone size={14} className="mr-2" />
+                      {addCallMut.isPending
+                        ? "Sending..."
+                        : "Request Call with Teacher"}
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <div className="text-center py-8 space-y-4">
@@ -1077,7 +1114,10 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
                   </p>
                   <Button
                     variant="outline"
-                    onClick={() => setCallRequested(false)}
+                    onClick={() => {
+                      setCallRequested(false);
+                      setCallTeacherId("");
+                    }}
                     data-ocid="student_dashboard.cancel_call.button"
                   >
                     Cancel Request
@@ -1085,10 +1125,10 @@ export default function StudentDashboard({ defaultTab = "overview" }: Props) {
                 </div>
               )}
 
-              <div className="p-3 rounded-lg bg-slate-50 border border-border">
+              <div className="p-3 rounded-lg bg-muted/50 border border-border">
                 <p className="text-xs text-muted-foreground">
                   <strong>Tip:</strong> For a full video call experience, use
-                  the “Video Call” section in the sidebar after your teacher
+                  the "Video Call" section in the sidebar after your teacher
                   accepts the request.
                 </p>
               </div>

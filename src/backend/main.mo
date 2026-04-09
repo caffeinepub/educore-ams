@@ -1,22 +1,21 @@
-import AccessControl "authorization/access-control";
-import Stripe "stripe/stripe";
-import MixinAuthorization "authorization/MixinAuthorization";
-import OutCall "http-outcalls/outcall";
-import MixinStorage "blob-storage/Mixin";
+import AccessControl "mo:caffeineai-authorization/access-control";
+import MixinAuthorization "mo:caffeineai-authorization/MixinAuthorization";
+import MixinObjectStorage "mo:caffeineai-object-storage/Mixin";
+import Stripe "mo:caffeineai-stripe/stripe";
+import OutCall "mo:caffeineai-http-outcalls/outcall";
 import Text "mo:core/Text";
 import Array "mo:core/Array";
 import Nat "mo:core/Nat";
 import Principal "mo:core/Principal";
 import Runtime "mo:core/Runtime";
 import Time "mo:core/Time";
-import Iter "mo:core/Iter";
+import Migration "migration";
 
-
-
+(with migration = Migration.run)
 actor {
   let accessControlState = AccessControl.initState();
   include MixinAuthorization(accessControlState);
-  include MixinStorage();
+  include MixinObjectStorage();
 
   // ---- Types ----
   public type Student = {
@@ -204,6 +203,8 @@ actor {
     accentColor : Text;
     stripePublishableKey : Text;
     stripeSecretKey : Text;
+    razorpayKeyId : Text;
+    razorpayKeySecret : Text;
   };
 
   public type PublicSchoolSettings = {
@@ -219,6 +220,7 @@ actor {
     primaryColor : Text;
     accentColor : Text;
     stripePublishableKey : Text;
+    razorpayKeyId : Text;
   };
 
   public type BrandingSettings = {
@@ -230,6 +232,8 @@ actor {
   public type PaymentConfig = {
     stripePublishableKey : Text;
     stripeSecretKey : Text;
+    razorpayKeyId : Text;
+    razorpayKeySecret : Text;
   };
 
   public type ExamResult = {
@@ -250,6 +254,14 @@ actor {
     answer : Text;
     status : Text;
     createdAt : Int;
+  };
+
+  // ---- Credential type for username/password login ----
+  public type Credential = {
+    username : Text;
+    hashedPassword : Text;
+    role : Text;
+    principalId : Text;
   };
 
   // ---- State ----
@@ -278,6 +290,7 @@ actor {
   var callRequests : [WebRTCCallRequest] = [];
   var schoolSettings : ?SchoolSettings = null;
   var stripeConfig : ?Stripe.StripeConfiguration = null;
+  var credentials : [Credential] = [];
 
   var nextStudentId : Nat = 1;
   var nextTeacherId : Nat = 1;
@@ -410,6 +423,15 @@ actor {
     found != null;
   };
 
+  public shared ({ caller }) func updateStudentProfileImage(id : Nat, imageId : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    let found = students.find(func(s) { s.id == id });
+    students := students.map(func(s) { if (s.id == id) { { s with profileImageId = ?imageId } } else { s } });
+    found != null;
+  };
+
   public shared ({ caller }) func deleteStudent(id : Nat) : async Bool {
     if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
       Runtime.trap("Unauthorized: Only admins can delete students");
@@ -469,6 +491,15 @@ actor {
         } else { t };
       },
     );
+    found != null;
+  };
+
+  public shared ({ caller }) func updateTeacherProfileImage(id : Nat, imageId : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    let found = teachers.find(func(t) { t.id == id });
+    teachers := teachers.map(func(t) { if (t.id == id) { { t with profileImageId = ?imageId } } else { t } });
     found != null;
   };
 
@@ -866,6 +897,32 @@ actor {
     exams.size() < before;
   };
 
+  // ---- Exam Results ----
+  public shared ({ caller }) func addExamResult(examId : Nat, studentId : Nat, score : Float, maxScore : Float, remarks : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add exam results");
+    };
+    let id = nextExamResultId;
+    nextExamResultId += 1;
+    let r : ExamResult = { id; examId; studentId; score; maxScore; remarks; recordedAt = Time.now() };
+    examResults := examResults.concat([r]);
+    id;
+  };
+
+  public query ({ caller }) func getExamResults() : async [ExamResult] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view exam results");
+    };
+    examResults;
+  };
+
+  public query ({ caller }) func getStudentExamResults(studentId : Nat) : async [ExamResult] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can view exam results");
+    };
+    examResults.filter(func(r) { r.studentId == studentId });
+  };
+
   // ---- Fees ----
   public shared ({ caller }) func addFee(studentId : Nat, amount : Float, feeType : Text, status : Text, dueDate : Text) : async Nat {
     if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
@@ -1218,43 +1275,24 @@ actor {
       accentColor = "#ff6d00";
       stripePublishableKey = "";
       stripeSecretKey = "";
+      razorpayKeyId = "";
+      razorpayKeySecret = "";
     };
     let effectiveSettings = switch (schoolSettings) { case (null) { defaultSettings }; case (?s) { s } };
-    switch (?effectiveSettings) {
-      case (null) { null };
-      case (?settings) {
-        if (AccessControl.isAdmin(accessControlState, caller)) {
-          ?{
-            schoolName = settings.schoolName;
-            academicYear = settings.academicYear;
-            currentTerm = settings.currentTerm;
-            termStartDate = settings.termStartDate;
-            termEndDate = settings.termEndDate;
-            principalName = settings.principalName;
-            address = settings.address;
-            phone = settings.phone;
-            logoUrl = settings.logoUrl;
-            primaryColor = settings.primaryColor;
-            accentColor = settings.accentColor;
-            stripePublishableKey = settings.stripePublishableKey;
-          };
-        } else {
-          ?{
-            schoolName = settings.schoolName;
-            academicYear = settings.academicYear;
-            currentTerm = settings.currentTerm;
-            termStartDate = settings.termStartDate;
-            termEndDate = settings.termEndDate;
-            principalName = settings.principalName;
-            address = settings.address;
-            phone = settings.phone;
-            logoUrl = settings.logoUrl;
-            primaryColor = settings.primaryColor;
-            accentColor = settings.accentColor;
-            stripePublishableKey = settings.stripePublishableKey;
-          };
-        };
-      };
+    ?{
+      schoolName = effectiveSettings.schoolName;
+      academicYear = effectiveSettings.academicYear;
+      currentTerm = effectiveSettings.currentTerm;
+      termStartDate = effectiveSettings.termStartDate;
+      termEndDate = effectiveSettings.termEndDate;
+      principalName = effectiveSettings.principalName;
+      address = effectiveSettings.address;
+      phone = effectiveSettings.phone;
+      logoUrl = effectiveSettings.logoUrl;
+      primaryColor = effectiveSettings.primaryColor;
+      accentColor = effectiveSettings.accentColor;
+      stripePublishableKey = effectiveSettings.stripePublishableKey;
+      razorpayKeyId = effectiveSettings.razorpayKeyId;
     };
   };
 
@@ -1276,6 +1314,8 @@ actor {
       accentColor = branding.accentColor;
       stripePublishableKey = "";
       stripeSecretKey = "";
+      razorpayKeyId = "";
+      razorpayKeySecret = "";
     };
     schoolSettings := switch (schoolSettings) {
       case (null) { ?defaultS };
@@ -1308,6 +1348,8 @@ actor {
       accentColor = "#ff6d00";
       stripePublishableKey = config.stripePublishableKey;
       stripeSecretKey = config.stripeSecretKey;
+      razorpayKeyId = config.razorpayKeyId;
+      razorpayKeySecret = config.razorpayKeySecret;
     };
     schoolSettings := switch (schoolSettings) {
       case (null) { ?defaultPay };
@@ -1316,6 +1358,8 @@ actor {
           settings with
           stripePublishableKey = config.stripePublishableKey;
           stripeSecretKey = config.stripeSecretKey;
+          razorpayKeyId = config.razorpayKeyId;
+          razorpayKeySecret = config.razorpayKeySecret;
         };
       };
     };
@@ -1526,6 +1570,87 @@ actor {
       Runtime.trap("Unauthorized");
     };
     adminProfile;
+  };
+
+  // ---- WebRTC Call Requests ----
+  public shared ({ caller }) func addCallRequest(studentId : Nat, teacherId : Nat, offer : Text) : async Nat {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    let id = nextCallRequestId;
+    nextCallRequestId += 1;
+    let req : WebRTCCallRequest = {
+      id;
+      studentId;
+      teacherId;
+      offer;
+      answer = "";
+      status = "pending";
+      createdAt = Time.now();
+    };
+    callRequests := callRequests.concat([req]);
+    id;
+  };
+
+  public query ({ caller }) func getCallRequests() : async [WebRTCCallRequest] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    callRequests;
+  };
+
+  public shared ({ caller }) func updateCallRequest(id : Nat, answer : Text, status : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized");
+    };
+    let found = callRequests.find(func(r) { r.id == id });
+    callRequests := callRequests.map(func(r) { if (r.id == id) { { r with answer; status } } else { r } });
+    found != null;
+  };
+
+  // ---- Credential Management (Version 12) ----
+  public shared ({ caller }) func createCredential(username : Text, hashedPassword : Text, role : Text, principalId : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can create credentials");
+    };
+    let exists = credentials.find(func(c) { c.username == username });
+    if (exists != null) { return false };
+    let cred : Credential = { username; hashedPassword; role; principalId };
+    credentials := credentials.concat([cred]);
+    true;
+  };
+
+  public shared ({ caller }) func getCredential(username : Text, hashedPassword : Text) : async ?{ role : Text; principalId : Text } {
+    let found = credentials.find(func(c) { c.username == username and c.hashedPassword == hashedPassword });
+    switch (found) {
+      case (null) { null };
+      case (?c) { ?{ role = c.role; principalId = c.principalId } };
+    };
+  };
+
+  public shared ({ caller }) func deleteCredential(username : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can delete credentials");
+    };
+    let before = credentials.size();
+    credentials := credentials.filter(func(c) { c.username != username });
+    credentials.size() < before;
+  };
+
+  public query ({ caller }) func listCredentials() : async [{ username : Text; role : Text }] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can list credentials");
+    };
+    credentials.map(func(c) { { username = c.username; role = c.role } });
+  };
+
+  public shared ({ caller }) func updateCredentialPassword(username : Text, newHashedPassword : Text) : async Bool {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update credentials");
+    };
+    let found = credentials.find(func(c) { c.username == username });
+    credentials := credentials.map(func(c) { if (c.username == username) { { c with hashedPassword = newHashedPassword } } else { c } });
+    found != null;
   };
 
   // ---- Backup Data ----

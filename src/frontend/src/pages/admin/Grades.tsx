@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import type { Grade } from "../../backend";
 import {
   useAddGrade,
   useCourses,
@@ -60,17 +61,17 @@ import { exportToExcel } from "../../utils/excelExport";
 import { exportToPDF } from "../../utils/pdfExport";
 
 const LETTER_GRADES = [
+  "A+",
   "A",
   "A-",
-  "A+",
-  "B",
   "B+",
+  "B",
   "B-",
-  "C",
   "C+",
+  "C",
   "C-",
-  "D",
   "D+",
+  "D",
   "F",
 ];
 
@@ -118,7 +119,7 @@ export default function Grades() {
     setDialogOpen(true);
   };
 
-  const openEdit = (g: any) => {
+  const openEdit = (g: Grade) => {
     setEditingId(g.gradeId);
     setForm({
       studentId: String(g.studentId),
